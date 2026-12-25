@@ -1,0 +1,27 @@
+---
+import { pageFor, type CisaEntry } from "../lib/data.ts";
+import { formatDate } from "../lib/format.ts";
+
+interface Props { entries: CisaEntry[] }
+const { entries } = Astro.props;
+
+const OPEN_ENTRIES = 5;
+const groups = [entries.slice(0, OPEN_ENTRIES), entries.slice(OPEN_ENTRIES)] as const;
+---
+{groups.map((group, i) => {
+  const items = (
+    <ul class="mt-3 grid gap-2">
+      {group.map((e) => (
+        <li>
+          <a class="font-semibold" href={pageFor(e.cve_id)} rel="noopener">{e.cve_id}</a> <span class="note">added {formatDate(e.date_added)}</span>
+          <span class="block">{e.title}</span>
+        </li>
+      ))}
+    </ul>
+  );
+  if (i === 0) return items;
+  return group.length > 0 && <details class="mt-2"><summary class="py-1 font-semibold">{group.length} more</summary>{items}</details>;
+})}
+<p class="note mt-3">
+  From the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" rel="noopener">CISA KEV catalog</a>, newest first, at most 20 for each product. We go by the product names that CISA uses, so some can be missing.
+</p>

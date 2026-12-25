@@ -1,0 +1,37 @@
+{
+  "tracking_since": "2026-11-25",
+  "last_synced_at": "2026-12-25T08:31:10.427Z",
+  "processed_cves": {
+    "CVE-2024-21762": {
+      "hash": "4cf757247382858f98b96e6d8cedc6f1",
+      "is_kev": true,
+      "updated_at": "2026-12-25T08:31:10.427Z"
+    },
+    "CVE-2025-0282": {
+      "hash": "65eaff566e9f0f188362497a8d56ea86",
+      "is_kev": true,
+      "updated_at": "2026-12-25T08:31:10.427Z"
+    },
+    "CVE-2024-37085": {
+      "hash": "d39ad09023197ab00ceb67e5b5a33ff2",
+      "is_kev": true,
+      "updated_at": "2026-12-25T08:31:10.427Z"
+    },
+    "CVE-2026-123158": {
+      "hash": "f89f0c2df5d1d0d1528bf5ab93ab1a8f",
+      "is_kev": true,
+      "updated_at": "2026-12-25T08:31:10.427Z"
+    },
+    "CVE-2025-29927": {
+      "hash": "81d70afba054edaef59b142ad388cd53",
+      "is_kev": true,
+      "updated_at": "2026-12-25T08:31:10.427Z"
+    },
+    "CVE-2025-1094": {
+      "hash": "13fe098ed8be3eeed9a5aaec3d11a509",
+      "is_kev": false,
+      "updated_at": "2026-12-25T08:31:10.427Z"
+    }
+  },
+  "pending_alerts": {}
+}

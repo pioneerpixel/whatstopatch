@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --color-chassis: #dfe4e8;
+  --color-face: #f8fafb;
+  --color-seam: #bcc6ce;
+  --color-ink: #13212e;
+  --color-steel: #465563;
+  --color-panel: #1d2b38;
+  --color-panel-seam: #3a4b5b;
+  --color-panel-text: #c6d1da;
+  --color-cable: #0a55c4;
+  --color-cable-dark: #083f93;
+  --color-live: #b91219;
+  --color-watch: #7d5200;
+  --color-tape: #ffd23f;
+
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Semi Condensed", "Barlow", ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html { scroll-padding-top: 1rem; }
+  body { @apply bg-chassis font-sans text-ink text-[1.0625rem] leading-relaxed; }
+  h1, h2, h3 { @apply font-display font-semibold leading-tight text-balance; }
+  a { @apply text-cable underline decoration-1 underline-offset-3 hover:text-cable-dark hover:decoration-2; }
+  button, summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-cable); outline-offset: 2px; }
+  .on-panel :focus-visible, .on-panel:focus-visible { outline-color: var(--color-tape); }
+  [hidden] { display: none !important; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(19 33 46 / 0.55); }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-cable px-4 py-2 font-semibold text-white no-underline hover:bg-cable-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-55; }
+  .btn-plain { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-steel bg-face px-4 py-2 font-semibold text-ink no-underline hover:border-ink hover:bg-white hover:text-ink disabled:cursor-not-allowed disabled:opacity-55; }
+  .field { @apply min-h-11 w-full rounded-sm border border-steel bg-white px-3 py-2 text-ink placeholder:text-steel; }
+  .note { @apply text-[0.9375rem] text-steel; }
+  .notice { @apply rounded-sm border-l-4 px-4 py-3; }
+  .notice[data-tone="error"] { @apply border-live bg-white text-live; }
+  .notice[data-tone="ok"] { @apply border-cable bg-white text-ink; }
+
+  /* Label-maker tape: only ever marks what is yours. */
+  .tape { @apply bg-tape font-display font-semibold text-ink; }
+
+  .tag { @apply inline-flex min-h-8 items-center gap-1.5 rounded-[2px] border border-seam bg-white px-2 py-0.5 text-[0.9375rem] font-medium text-ink; }
+  .tag:hover { @apply border-ink; }
+  .tag[aria-pressed="true"] { @apply border-tape bg-tape; }
+  .tag::before { content: "+"; @apply font-semibold; }
+  .tag[aria-pressed="true"]::before { content: "✓"; }
+
+  .add-button[aria-pressed="true"] { @apply bg-tape text-ink; }
+
+  .signal { @apply inline-block rounded-[2px] px-2 py-0.5 font-display text-[0.9375rem] font-semibold whitespace-nowrap; }
+  .signal-kev { @apply bg-live text-white; }
+  .signal-epss { @apply bg-white text-watch ring-1 ring-watch ring-inset; }
+  .signal-cvss { @apply bg-white text-ink ring-1 ring-steel ring-inset; }
+
+  /* The jack outline is an RJ45 socket. Plugged in, it fills with tape yellow. */
+  .jack { @apply grid size-10 shrink-0 place-items-center rounded-sm; }
+  .jack svg { @apply h-6 w-7 overflow-visible; }
+  .jack .shell { fill: var(--color-ink); stroke: var(--color-panel-text); stroke-width: 1.5; }
+  .jack .mark { fill: none; stroke: var(--color-panel-text); stroke-width: 2; }
+  .jack .mark-on { display: none; }
+  .jack:hover .shell { stroke: var(--color-tape); }
+  .jack[aria-pressed="true"] .shell { fill: var(--color-tape); stroke: var(--color-tape); }
+  .jack[aria-pressed="true"] .mark { stroke: var(--color-ink); }
+  .jack[aria-pressed="true"] .mark-off { display: none; }
+  .jack[aria-pressed="true"] .mark-on { display: inline; }
+
+  .code { @apply block overflow-x-auto bg-panel px-4 py-3 font-mono text-[0.9375rem] leading-normal text-white; }
+
+  .drawer { @apply m-0 ml-auto h-dvh max-h-none w-full max-w-xl overflow-y-auto overscroll-contain bg-chassis p-0; }
+  .drawer[open] { animation: slide-in 180ms ease-out; }
+  .choice { @apply min-h-11 rounded-sm border border-steel bg-face px-3 font-semibold text-ink hover:border-ink; }
+  .choice[aria-pressed="true"], .choice[aria-selected="true"] { @apply border-ink bg-ink text-white; }
+}
+
+@keyframes slide-in { from { transform: translateX(2rem); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

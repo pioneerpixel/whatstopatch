@@ -1,0 +1,220 @@
+---
+import type { GetStaticPaths } from "astro";
+import type { VendorNotice, Vulnerability } from "@whatstopatch/shared/schema";
+import { buildAdvisoryUrl } from "@whatstopatch/shared/text-fragment";
+import ProductTag from "../../components/ProductTag.astro";
+import Signals from "../../components/Signals.astro";
+import Base from "../../layouts/Base.astro";
+import CisaList from "../../components/CisaList.astro";
+import { newerCisaEntries, productNames, vulnerabilities, vulnerabilitiesFor } from "../../lib/data.ts";
+import { formatDate, formatPercent } from "../../lib/format.ts";
+
+export const getStaticPaths = (() =>
+  vulnerabilities.map((vuln) => ({ params: { id: vuln.cve_id }, props: { vuln } }))) satisfies GetStaticPaths;
+
+interface Props { vuln: Vulnerability }
+const { vuln } = Astro.props;
+
+const OPEN_LINES = 8;
+const QUOTE_LABELS = { solution: "Solution", workaround: "Workaround", notice: "Notice" };
+const LEFT_OUT = "[…]";
+
+/** Several notices by one vendor share a heading. */
+const vendors = [...new Set(vuln.vendor_notices.map((n) => n.source))]
+  .map((source) => ({ source, notices: vuln.vendor_notices.filter((n) => n.source === source) }));
+function originalLabel({ source, url }: VendorNotice): string {
+  const { hostname } = new URL(url);
+  if (hostname === "www.cve.org") return `Original: CVE record written by ${source}`;
+  return `Original on ${hostname === "github.com" ? "GitHub" : hostname.replace(/^www\./, "")}`;
+}
+
+const path = `/cve/${vuln.cve_id}`;
+const names = vuln.product_slugs.map((slug) => productNames.get(slug) ?? slug);
+const contents = vuln.vendor_notices.some((n) => n.affected.length > 0) ? "Affected versions and vendor notice"
+  : vuln.vendor_notices.length > 0 ? "Vendor notice" : "Official sources";
+const title = `${vuln.cve_id}: ${vuln.title} | ${contents}`;
+const description = `${vuln.is_kev ? "Actively exploited. " : ""}${vuln.plain_summary}`.slice(0, 300);
+const newer = newerCisaEntries(vuln);
+const related = [...new Map(vuln.product_slugs.flatMap(vulnerabilitiesFor).map((v) => [v.cve_id, v])).values()]
+  .filter((v) => v.cve_id !== vuln.cve_id && !newer.some((n) => n.cve_id === v.cve_id))
+  .slice(0, 5);
+const official = vuln.advisories.filter((a) => a.kind === "vendor" || a.kind === "github");
+const reference = vuln.advisories.filter((a) => a.kind === "nvd" || a.kind === "cisa");
+const url = new URL(path, Astro.site).href;
+const organization = { "@type": "Organization", name: "WhatsToPatch", url: new URL("/", Astro.site).href };
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: `${vuln.cve_id}: ${vuln.title}`.slice(0, 110),
+    description: vuln.plain_summary,
+    datePublished: vuln.signal_at,
+    dateModified: vuln.updated_at,
+    mainEntityOfPage: url,
+    author: organization,
+    publisher: organization,
+    proficiencyLevel: "Expert",
+    ...(names.length > 0 && { about: names.map((name) => ({ "@type": "SoftwareApplication", name, applicationCategory: "Infrastructure" })) }),
+    identifier: vuln.cve_id,
+    isBasedOn: [...new Set([...vuln.vendor_notices.map((n) => n.url), ...vuln.advisories.map((a) => a.url)])],
+  },
+];
+---
+<Base title={title} description={description} path={path} jsonLd={jsonLd} type="article">
+  <article class="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-12">
+    <p class="font-semibold">{vuln.cve_id}</p>
+    <h1 class="mt-1 max-w-[26ch] text-4xl font-bold sm:text-5xl">{vuln.title}</h1>
+    <p class="mt-4"><Signals isKev={vuln.is_kev} epss={vuln.epss?.probability ?? null} cvss={vuln.cvss?.score ?? null} /></p>
+    {vuln.product_slugs.length > 0 && (
+      <p class="mt-3 flex flex-wrap gap-1.5">
+        {vuln.product_slugs.map((slug) => <ProductTag slug={slug} name={productNames.get(slug) ?? slug} />)}
+      </p>
+    )}
+
+    <div class="mt-9 grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="grid max-w-[70ch] grid-cols-[minmax(0,1fr)] gap-9">
+        <section>
+          <h2 class="text-2xl">What's broken</h2>
+          <p class="mt-2 text-lg">{vuln.plain_summary}</p>
+          <p class="note mt-2">
+            {vuln.distilled_by === "editorial" ? "We" : "An AI model"} wrote this summary of the official text. If they differ, the official text counts.
+          </p>
+        </section>
+
+        {vendors.map(({ source, notices }) => (
+          <section class="border-t-4 border-ink bg-face p-5 sm:p-6">
+            <h2 class="text-2xl">{notices.length === 1 ? "Notice" : "Notices"} from {source}</h2>
+            <div class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-7">
+              {notices.map((notice) => (
+                <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
+                  {(notice.title || notice.about) && (
+                    <div>
+                      <h3 class="text-xl">{notice.title ?? notice.about}</h3>
+                      {notice.about && <p class="mt-1">A separate notice about {notice.about}, not {vuln.cve_id}.</p>}
+                    </div>
+                  )}
+                  {notice.affected.length > 0 && (
+                    <div>
+                      <p class="font-semibold">Affected versions</p>
+                      <ul class="mt-1 grid gap-1 wrap-anywhere">
+                        {notice.affected.slice(0, OPEN_LINES).map((line) => <li>{line}</li>)}
+                      </ul>
+                      {notice.affected.length > OPEN_LINES && (
+                        <details class="mt-1">
+                          <summary class="py-1 font-semibold">{notice.affected.length - OPEN_LINES} more</summary>
+                          <ul class="grid gap-1 wrap-anywhere">{notice.affected.slice(OPEN_LINES).map((line) => <li>{line}</li>)}</ul>
+                        </details>
+                      )}
+                    </div>
+                  )}
+                  {notice.quotes.map((quote) => (
+                    <div>
+                      <p class="font-semibold">{quote.title ?? QUOTE_LABELS[quote.kind]}</p>
+                      <blockquote class="mt-1 border-l-4 border-seam pl-4 whitespace-pre-line wrap-anywhere" cite={notice.url}>{quote.text}</blockquote>
+                    </div>
+                  ))}
+                  <p><a class="font-semibold" href={notice.url} rel="noopener">{originalLabel(notice)}</a></p>
+                </div>
+              ))}
+            </div>
+            <p class="note mt-6">
+              Copied from {source}, not written by us. Vendors change their notices, so the original counts.
+              {notices.some((n) => n.quotes.some((q) => q.text.includes(LEFT_OUT))) && ` ${LEFT_OUT} marks text that we left out.`}
+            </p>
+          </section>
+        ))}
+
+        {newer.length > 0 && (
+          <section>
+            <h2 class="text-2xl">Newer exploited vulnerabilities in {names.join(" and ")}</h2>
+            <p class="mt-2">CISA added these after {vuln.cve_id}. A fix for {vuln.cve_id} does not always cover them.</p>
+            <CisaList entries={newer} />
+          </section>
+        )}
+
+        {(official.length > 0 || vendors.length === 0) && (
+          <section class:list={[vendors.length === 0 && "border-t-4 border-ink bg-face p-5 sm:p-6"]}>
+            <h2 class="text-2xl">Official source</h2>
+            {vendors.length === 0 && <p class="mt-2">
+              There is no vendor text we can quote for this CVE.
+              {official.length > 0 ? " Affected versions and any solution are in the original." : " We found no page by the vendor either. The references may help."}
+            </p>}
+            <ul class="mt-2 grid gap-1">
+              {official.map((a, i) => (
+                <li>
+                  <a class="font-semibold" href={buildAdvisoryUrl(a.url, i === 0 ? vuln.vendor_highlight_phrase : "", vuln.cve_id)} rel="noopener">{a.label}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {vuln.official_description !== LEFT_OUT && (
+          <section>
+            <h2 class="text-2xl">Official description</h2>
+            <blockquote class="mt-2 border-l-4 border-seam pl-4 whitespace-pre-line wrap-anywhere">{vuln.official_description}</blockquote>
+            {vuln.official_description.includes(LEFT_OUT) && <p class="note mt-2">{LEFT_OUT} marks text that we left out. The original has all of it.</p>}
+          </section>
+        )}
+      </div>
+
+      <aside class="grid content-start gap-6" aria-label="Details">
+        <dl class="grid gap-4">
+          {vuln.kev && (
+            <>
+              <div>
+                <dt class="font-semibold">Exploited in the wild</dt>
+                <dd>Confirmed by CISA on {formatDate(vuln.kev.date_added)}. Its deadline for US federal agencies is {formatDate(vuln.kev.due_date)}.</dd>
+              </div>
+              <div>
+                <dt class="font-semibold">Used by ransomware groups</dt>
+                <dd>{vuln.kev.known_ransomware_use ? "Yes" : "Not known"}</dd>
+              </div>
+            </>
+          )}
+          {vuln.epss && (
+            <div>
+              <dt class="font-semibold">Chance of attack in 30 days (EPSS)</dt>
+              <dd>
+                {formatPercent(vuln.epss.probability)}, higher than {formatPercent(vuln.epss.percentile)} of all CVEs.
+                Scored {formatDate(vuln.epss.as_of)}.
+              </dd>
+            </div>
+          )}
+          {vuln.cvss && (
+            <div>
+              <dt class="font-semibold">Severity (CVSS {vuln.cvss.version})</dt>
+              <dd>{vuln.cvss.score.toFixed(1)} out of 10 <span class="note block wrap-anywhere">{vuln.cvss.vector}</span></dd>
+            </div>
+          )}
+          {vuln.cwes.length > 0 && (
+            <div>
+              <dt class="font-semibold">Weakness type</dt>
+              <dd class="flex flex-wrap gap-x-3">
+                {vuln.cwes.map((cwe) => <a href={`https://cwe.mitre.org/data/definitions/${cwe.slice(4)}.html`} rel="noopener">{cwe}</a>)}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt class="font-semibold">Published</dt>
+            <dd>{formatDate(vuln.published_at)}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold">References</dt>
+            {reference.map((a) => <dd><a href={a.url} rel="noopener">{a.label}</a></dd>)}
+          </div>
+        </dl>
+        <p class="note border-t border-seam pt-4">Updated {formatDate(vuln.updated_at)}.</p>
+      </aside>
+    </div>
+
+    {related.length > 0 && (
+      <section class="mt-14">
+        <h2 class="text-2xl">Also affecting {names.join(" and ")}</h2>
+        <ul class="mt-3 grid gap-1">
+          {related.map((v) => <li><a href={`/cve/${v.cve_id}`}>{v.cve_id}: {v.title}</a></li>)}
+        </ul>
+      </section>
+    )}
+  </article>
+</Base>

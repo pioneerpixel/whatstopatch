@@ -1,0 +1,21 @@
+{
+  "name": "@whatstopatch/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./schema": "./src/schema.ts",
+    "./types": "./src/types.ts",
+    "./text-fragment": "./src/text-fragment.ts",
+    "./webhook-url": "./src/webhook-url.ts",
+    "./webhook-format": "./src/webhook-format.ts",
+    "./escape": "./src/escape.ts",
+    "./advice": "./src/advice.ts",
+    "./signing": "./src/signing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": { "zod": "^4.6.7" }
+}

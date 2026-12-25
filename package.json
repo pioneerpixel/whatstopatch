@@ -1,0 +1,20 @@
+{
+  "name": "whatstopatch",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=22.23.4" },
+  "workspaces": ["packages/*", "apps/*", "scripts"],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspace apps/web",
+    "ingest": "tsx scripts/ingest.ts",
+    "check": "npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  }
+}

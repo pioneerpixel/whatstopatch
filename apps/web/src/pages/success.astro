@@ -1,0 +1,31 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Alerts activated | WhatsToPatch" description="Your webhook alerts." path="/success" private>
+  <div class="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
+    <h1 class="text-4xl font-bold" data-title>Confirming your payment</h1>
+    <p class="mt-3 text-lg" data-text aria-live="polite">This usually takes a few seconds. Keep this page open.</p>
+
+    <div class="mt-8 grid gap-6" data-ready hidden>
+      <section class="border-t-4 border-ink bg-face p-5 sm:p-6">
+        <h2 class="text-2xl">Save your manage link</h2>
+        <p class="mt-1">This link is your login. You need it to change your products or webhook, or to cancel. This page stops showing it after 60 minutes.</p>
+        <label class="mt-4 block font-semibold" for="manage-link">Manage link</label>
+        <div class="mt-1 flex gap-2">
+          <input class="field min-w-0 font-mono text-sm" id="manage-link" data-manage-link readonly />
+          <button type="button" class="btn shrink-0" data-copy>Copy link</button>
+        </div>
+        <label class="mt-4 block font-semibold" for="manage-token">Manage token</label>
+        <input class="field mt-1 font-mono text-sm" id="manage-token" data-manage-token readonly />
+      </section>
+      <p data-summary></p>
+      <div class="flex flex-wrap gap-2">
+        <a class="btn" data-manage-button>Manage alerts</a>
+        <button type="button" class="btn-plain" data-portal>Open billing on Stripe</button>
+      </div>
+      <p class="notice" data-notice role="alert" hidden></p>
+    </div>
+    <p class="mt-8" data-help hidden><a class="btn" href="/manage">Open the manage page</a></p>
+  </div>
+</Base>
+<script src="../scripts/success.ts"></script>

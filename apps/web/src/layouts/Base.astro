@@ -1,0 +1,75 @@
+---
+import "@fontsource/barlow/latin-400.css";
+import "@fontsource/barlow/latin-500.css";
+import "@fontsource/barlow/latin-600.css";
+import "@fontsource/barlow-semi-condensed/latin-600.css";
+import "@fontsource/barlow-semi-condensed/latin-700.css";
+import "../styles/global.css";
+import { jsonForScript } from "@whatstopatch/shared/escape";
+import StackDrawer from "../components/StackDrawer.astro";
+import { ALERTS_ON_SALE, API_BASE_URL } from "../lib/config.ts";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  noindex?: boolean;
+  private?: boolean;
+  jsonLd?: object[];
+  type?: "website" | "article";
+}
+const { title, description, path, noindex = false, private: isPrivate = false, jsonLd = [], type = "website" } = Astro.props;
+const canonical = new URL(path, Astro.site).href;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {(noindex || isPrivate) && <meta name="robots" content={isPrivate ? "noindex, nofollow" : "noindex, follow"} />}
+    {isPrivate ? <meta name="referrer" content="no-referrer" /> : <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title="WhatsToPatch" href={`${API_BASE_URL}/api/rss`} />
+    <meta property="og:site_name" content="WhatsToPatch" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!isPrivate && <meta property="og:url" content={canonical} />}
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#1d2b38" />
+    {jsonLd.map((data) => <script type="application/ld+json" is:inline set:html={jsonForScript(data)} />)}
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a href="#main" class="tape sr-only z-20 px-4 py-2 focus:not-sr-only focus:absolute">Skip to content</a>
+    <header class="on-panel bg-panel text-white">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+        <a href="/" class="tape rounded-[2px] px-2.5 py-0.5 text-xl font-bold no-underline hover:text-ink">WhatsToPatch</a>
+        <nav aria-label="Main" class="flex gap-5">
+          <a class="text-white hover:text-white" href="/#products">Products</a>
+          <a class="text-white hover:text-white" href="/#latest">Vulnerabilities</a>
+          {ALERTS_ON_SALE && <a class="text-white hover:text-white" href="/manage">Manage alerts</a>}
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="grow">
+      <slot />
+    </main>
+    <footer class:list={["mt-16 border-t border-seam", !isPrivate && "pb-20"]}>
+      <div class="note mx-auto grid max-w-7xl gap-2 px-4 py-8 sm:px-6">
+        <p class="max-w-[75ch]">
+          WhatsToPatch gives no advice of its own. Affected versions, solutions and workarounds are quoted from the vendor, with a
+          link to the original. Only the short descriptions of each flaw are ours.
+        </p>
+        <p class="max-w-[75ch]">
+          Data from the CISA Known Exploited Vulnerabilities catalog, FIRST EPSS, the NIST National Vulnerability Database, the
+          GitHub Advisory Database (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and the CVE List
+          (copyright The MITRE Corporation, <a href="https://www.cve.org/Legal/TermsOfUse">terms of use</a>). This product uses
+          data from the NVD API but is not endorsed or certified by the NVD.
+        </p>
+      </div>
+    </footer>
+    {!isPrivate && <StackDrawer />}
+  </body>
+</html>

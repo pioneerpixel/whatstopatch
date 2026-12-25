@@ -1,0 +1,11 @@
+---
+interface Props { slug: string; name: string }
+const { slug, name } = Astro.props;
+---
+<button type="button" class="jack" data-stack-toggle={slug} data-name={name} aria-pressed="false" aria-label={`${name}, add to your stack`} title="Add to your stack">
+  <svg viewBox="0 0 28 24" aria-hidden="true">
+    <path class="shell" d="M2 2h24v14h-5v5H7v-5H2z"></path>
+    <path class="mark mark-off" d="M14 5.5v9M9.5 10h9"></path>
+    <path class="mark mark-on" d="m9 10 3.8 3.8L19.5 7"></path>
+  </svg>
+</button>

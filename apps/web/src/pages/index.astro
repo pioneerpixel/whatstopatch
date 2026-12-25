@@ -1,0 +1,117 @@
+---
+import Jack from "../components/Jack.astro";
+import VulnRow from "../components/VulnRow.astro";
+import Base from "../layouts/Base.astro";
+import { feedItems, products, trackingSince, vulnerabilities, vulnerabilitiesFor } from "../lib/data.ts";
+import { plural } from "../lib/format.ts";
+
+const INITIAL_ROWS = 40;
+const COLLAPSED_PORTS = 24;
+
+const ports = products
+  .map((product) => {
+    const list = vulnerabilitiesFor(product.slug);
+    return { product, count: list.length, exploited: list.some((v) => v.is_kev) };
+  })
+  .sort((a, b) => Number(b.exploited) - Number(a.exploited) || b.count - a.count);
+const exploitedCount = vulnerabilities.filter((v) => v.is_kev).length;
+const title = "WhatsToPatch: exploited vulnerabilities, in the vendor's own words";
+const description = `Vulnerabilities that are exploited or high-risk in ${products.length} firewalls, servers and developer tools, with the vendor's own words where it published them, and links to the official sources.`;
+const siteUrl = new URL("/", Astro.site).href;
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "WebSite", name: "WhatsToPatch", url: siteUrl, description },
+  {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    name: "WhatsToPatch high-signal vulnerabilities",
+    description: "Vulnerabilities that are in the CISA KEV catalog, or that have a high EPSS or CVSS score, with quotes from the vendor where it published them, and links to the official sources.",
+    url: siteUrl,
+    keywords: ["CVE", "CISA KEV", "EPSS", "patch management"],
+    isAccessibleForFree: true,
+    creator: { "@type": "Organization", name: "WhatsToPatch", url: siteUrl },
+    ...(vulnerabilities.length > 0 && {
+      dateModified: vulnerabilities.map((v) => v.updated_at).sort().at(-1),
+    }),
+    distribution: [{ "@type": "DataDownload", encodingFormat: "application/json", contentUrl: new URL("/feed.json", Astro.site).href }],
+  },
+];
+---
+<Base title={title} description={description} path="/" jsonLd={jsonLd}>
+  <section class="mx-auto max-w-7xl px-4 pt-10 pb-8 sm:px-6 sm:pt-14">
+    <h1 class="max-w-[20ch] text-5xl font-bold sm:text-6xl">What attackers use now, and what the vendor says about it</h1>
+    <p class="mt-4 max-w-[62ch] text-xl">
+      We list only the CVEs that are exploited or high-risk. Where the vendor published affected versions, solutions or workarounds,
+      you read the vendor's own. Every page links to its sources.
+    </p>
+    <form class="mt-7 flex max-w-3xl flex-wrap gap-2" role="search" data-search-form>
+      <label class="sr-only" for="search">Search by CVE, product or description</label>
+      <input class="field min-h-13 min-w-0 flex-1 basis-56 text-lg" id="search" type="search" placeholder="Search by CVE, product or description" autocomplete="off" data-search />
+      <button class="btn min-h-13" type="submit">Show results</button>
+    </form>
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by type">
+        <button type="button" class="choice" data-niche-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="choice" data-niche-filter="perimeter" aria-pressed="false">Perimeter & VPN</button>
+        <button type="button" class="choice" data-niche-filter="cloud-stack" aria-pressed="false">Cloud & DevOps</button>
+      </div>
+      <label class="flex min-h-11 items-center gap-2 px-2 font-semibold">
+        <input class="size-5 accent-live" type="checkbox" data-kev-only /> CISA KEV only
+      </label>
+    </div>
+  </section>
+
+  <section class="on-panel bg-panel py-8 text-white" id="products" aria-labelledby="products-title">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6">
+      <h2 class="text-3xl" id="products-title">Plug in your stack</h2>
+      <p class="mt-1 max-w-[65ch] text-panel-text">Pick what you run. The number is how many vulnerabilities we list. Red means that at least one is used in attacks.</p>
+      <ul class="mt-5 grid grid-cols-1 gap-x-6 min-[26rem]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        {ports.map(({ product, count, exploited }, i) => (
+          <li
+            class="flex min-w-0 items-center gap-2 border-b border-panel-seam py-1.5"
+            data-port
+            data-slug={product.slug}
+            data-search={`${product.name} ${product.slug} ${product.vendor} ${product.category}`.toLowerCase()}
+            hidden={i >= COLLAPSED_PORTS}
+          >
+            <Jack slug={product.slug} name={product.name} />
+            <a class="min-w-0 grow py-1.5 leading-tight font-medium text-white no-underline hover:text-white hover:underline" href={`/stack/${product.slug}`}>{product.name}</a>
+            {count > 0 && (
+              <span class:list={["rounded-[2px] px-1.5 font-display font-semibold", exploited ? "bg-live text-white" : "bg-panel-text text-ink"]}>
+                {count}<span class="sr-only">{count === 1 ? " vulnerability" : " vulnerabilities"}</span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <button type="button" class="mt-4 min-h-11 font-semibold text-white underline underline-offset-3" data-show-all={COLLAPSED_PORTS}>Show all {products.length} products</button>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pt-10 sm:px-6" id="latest" aria-labelledby="latest-heading">
+    <h2 class="text-3xl" id="latest-heading">Latest vulnerabilities</h2>
+    <p class="mt-1" data-count aria-live="polite">{plural(vulnerabilities.length, "vulnerability", "vulnerabilities")}, {exploitedCount} used in attacks</p>
+    <ul class="mt-5 grid gap-2" data-results>
+      {feedItems.slice(0, INITIAL_ROWS).map((item) => <VulnRow item={item} />)}
+    </ul>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-4 pt-14 sm:px-6" aria-labelledby="how-heading">
+    <h2 class="text-3xl" id="how-heading">What makes the list</h2>
+    <dl class="mt-4 grid gap-x-10 gap-y-5 md:grid-cols-3">
+      <div>
+        <dt class="font-display text-xl font-semibold">CISA KEV</dt>
+        <dd class="mt-1">The US cybersecurity agency has evidence that the vulnerability is being used in attacks. Every new entry is listed.</dd>
+      </div>
+      <div>
+        <dt class="font-display text-xl font-semibold">EPSS of 10% or more</dt>
+        <dd class="mt-1">FIRST estimates the chance of an attack in the next 30 days. Most CVEs score well below 1%. We list these only for the {products.length} products we track.</dd>
+      </div>
+      <div>
+        <dt class="font-display text-xl font-semibold">CVSS of 8.0 or more</dt>
+        <dd class="mt-1">The damage would be severe. These too are only for the products we track.</dd>
+      </div>
+    </dl>
+    <p class="mt-5 max-w-[70ch]">We have followed new vulnerabilities since {trackingSince}. Of the older ones, only a few are here.</p>
+  </section>
+</Base>
+<script src="../scripts/home.ts"></script>

@@ -1,0 +1,11 @@
+---
+import { formatPercent } from "../lib/format.ts";
+
+interface Props { isKev: boolean; epss: number | null; cvss: number | null }
+const { isKev, epss, cvss } = Astro.props;
+---
+<span class="inline-flex flex-wrap gap-1.5">
+  <span class="signal signal-kev" data-f="kev" hidden={!isKev}>CISA KEV ACTIVE</span>
+  <span class="signal signal-epss" data-f="epss" hidden={epss === null}>{epss === null ? "" : `EPSS ${formatPercent(epss)}`}</span>
+  <span class="signal signal-cvss" data-f="cvss" hidden={cvss === null}>{cvss === null ? "" : `CVSS ${cvss.toFixed(1)}`}</span>
+</span>

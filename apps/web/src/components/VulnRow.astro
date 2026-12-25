@@ -1,0 +1,38 @@
+---
+import type { FeedItem } from "@whatstopatch/shared/types";
+import { productNames } from "../lib/data.ts";
+import { vendorLine } from "../lib/format.ts";
+import ProductTag from "./ProductTag.astro";
+import Signals from "./Signals.astro";
+
+// Without an item this renders an empty row, which scripts clone from a <template>.
+interface Props { item?: FeedItem; compact?: boolean }
+const { item, compact = false } = Astro.props;
+const vendor = item && vendorLine(item);
+---
+<li
+  data-row
+  class:list={[
+    "grid gap-x-8 gap-y-2 border-l-8 bg-face px-4 py-4 sm:px-5",
+    item?.is_kev ? "border-live" : "border-watch",
+    !compact && "lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]",
+  ]}
+>
+  <div class="min-w-0">
+    <h3 class="text-xl">
+      <a class="text-ink" data-f="link" href={item ? `/cve/${item.cve_id}` : undefined}><span data-f="title">{item?.title}</span></a>
+    </h3>
+    <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <span class="font-semibold" data-f="id">{item?.cve_id}</span>
+      <Signals isKev={item?.is_kev ?? false} epss={item?.epss ?? null} cvss={item?.cvss ?? null} />
+    </p>
+    <p class="mt-2 max-w-[68ch]" data-f="summary">{item?.plain_summary}</p>
+  </div>
+  <div class="min-w-0">
+    <p class="font-semibold" data-f="vendor-label">{vendor?.label}</p>
+    <p class="line-clamp-5 wrap-anywhere" data-f="vendor-text">{vendor?.text}</p>
+    <p class="mt-2 flex flex-wrap gap-1.5" data-f="products">
+      {item?.product_slugs.map((slug) => <ProductTag slug={slug} name={productNames.get(slug) ?? slug} />)}
+    </p>
+  </div>
+</li>
