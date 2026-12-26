@@ -19,7 +19,7 @@
     "check": "npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   },
