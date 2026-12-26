@@ -35,6 +35,8 @@ export const ProductSchema = z.object({
   /** GitHub repositories where the maintainers publish their advisories. */
   repos: z.array(z.string().regex(/^[\w.-]+\/[\w.-]+$/)).default([]),
   official_advisory_base_url: httpsUrl,
+  /** Listed only when CISA has it as exploited, for a product with too many severe CVEs to be useful. */
+  kev_only: z.boolean().optional(),
 });
 export type Product = z.infer<typeof ProductSchema>;
 

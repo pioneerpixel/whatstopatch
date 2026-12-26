@@ -15,6 +15,9 @@ A CVE counts as one of those products if NVD, GitHub or CISA says so, if the ven
 the maintainers published the advisory in the product's own repository. If none of them names a product yet, the CVE's
 description decides.
 
+Some products have too many severe CVEs for that to be useful. Those marked `kev_only` in the catalog, currently Google Chrome,
+only list what is in the KEV catalog.
+
 ## Only the vendor gives advice
 
 WhatsToPatch never writes fixes, commands or recommendations of its own. This rule is built into the code:

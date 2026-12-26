@@ -17,8 +17,6 @@ export const WEBHOOK_TYPE_LABELS: Record<WebhookType, string> = {
 export const MIN_CVSS = 8.0;
 export const MIN_EPSS = 0.1;
 
-export const MAX_STACK_SLUGS = 63;
-
 /** Keeps a Discord message below its 6,000 character embed limit. */
 export const MAX_ITEMS_PER_MESSAGE = 5;
 

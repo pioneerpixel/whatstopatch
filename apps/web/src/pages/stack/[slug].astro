@@ -55,6 +55,9 @@ const jsonLd = list.length === 0 ? [] : [
   <div class="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-12">
     <h1 class="text-4xl font-bold sm:text-5xl">{product.name}</h1>
     <p class="mt-1">{product.category} by {product.vendor}</p>
+    {product.kev_only && (
+      <p class="mt-3 max-w-[70ch]">For {product.name} we only list what CISA has as exploited. Other severe vulnerabilities are left out.</p>
+    )}
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 bg-face p-5 sm:p-6">
       <div>

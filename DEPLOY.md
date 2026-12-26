@@ -128,8 +128,8 @@ If a secret ever ends up in a commit, replace it at the provider right away. Del
 - **Actions minutes** are free without a limit for as long as the repository stays public.
 - **Failed deliveries:** the sync log does not show subscriber numbers, because it is public. The details are in the Worker's
   logs in the Cloudflare dashboard.
-- **First syncs:** each run handles at most 15 CVEs, newest CISA entries first. The last 30 days hold a few hundred, so the backlog
-  takes about four days.
+- **First syncs:** each run handles at most 15 CVEs, newest CISA entries first. The last 30 days hold about 650, so the backlog
+  takes a little over a week.
 - **Alerts** go out at the end of each deploy, once the pages they link to are online. Each one is offered for about three
   days, so a webhook that was down for a while still gets it, and nobody gets it twice. New subscribers get the alerts from the
   day before they signed up.

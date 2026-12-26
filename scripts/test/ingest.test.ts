@@ -54,7 +54,7 @@ test("descriptions only match the product they are about", () => {
   assert.deepEqual(about("A flaw in the PostgreSQL driver of SomeApp allows injection"), []);
   assert.deepEqual(about("atari800 7.0.0 before 7.3.0, when built with libcurl, has a heap overflow"), []);
   assert.deepEqual(about("django-helpdesk is a Django application for managing tickets"), []);
-  assert.deepEqual(about("Google Chrome before 140 allowed a remote attacker"), []);
+  assert.deepEqual(about("Opera Browser before 140 allowed a remote attacker"), []);
 });
 
 test("add-ons, namesakes and passing mentions do not match", () => {
@@ -114,7 +114,7 @@ test("the vendor's product list is read when a severe CVE matches nothing", asyn
     severe("CVE-2026-1001"), severe("CVE-2026-1002"), severe("CVE-2026-1003"), severe("CVE-2026-1004", { source: "cna@other.test" }),
     severe("CVE-2026-1005", { cvss: null }), severe("CVE-2026-1006"),
   ]);
-  const products: Record<string, string> = { "CVE-2026-1001": "Windows Server 2025", "CVE-2026-1002": "Microsoft Office" };
+  const products: Record<string, string> = { "CVE-2026-1001": "Windows Server 2025", "CVE-2026-1002": "Microsoft Dynamics 365" };
   const asked: string[] = [];
   t.mock.method(console, "warn", () => undefined);
   t.mock.method(globalThis, "fetch", async (url: string) => {
@@ -186,11 +186,11 @@ test("KEV entries match on CISA's vendor and product names", () => {
 
   const described = (vendorProject: string, product: string, shortDescription: string) =>
     matchProducts(catalog, null, kevEntry({ vendorProject, product, shortDescription }));
-  assert.deepEqual(described("Fortinet", "Multiple Products", "Fortinet FortiAnalyzer, FortiManager, FortiOS, and FortiProxy contain a bug."), ["fortinet-fortios"]);
+  assert.deepEqual(described("Fortinet", "Multiple Products", "Fortinet FortiAnalyzer, FortiManager, FortiOS, and FortiProxy contain a bug."), ["fortinet-fortios", "fortimanager"]);
   assert.deepEqual(described("Fortinet", "Multiple Products", "Fortinet FortiFone and FortiMail contain a bug."), []);
   assert.deepEqual(described("Microsoft", "Microsoft", "Microsoft Exchange Server contains a bug in Outlook Web Access."), ["exchange-server"]);
   assert.deepEqual(described("Microsoft", "Win32k", "Microsoft Windows Win32k contains a bug."), ["windows-server"]);
-  assert.deepEqual(described("Microsoft", "Office", "Microsoft Office on Windows contains a bug."), []);
+  assert.deepEqual(described("Microsoft", "Office", "Microsoft Office on Windows contains a bug."), ["microsoft-office"]);
 });
 
 test("EPSS requests hold at most 100 CVEs and 2,000 characters", () => {
@@ -255,9 +255,9 @@ test("a CVE without a product is alerted once NVD names one", () => {
 test("the model can only choose products by the vendor CISA names", () => {
   const from = (vendorProject: string, product = "Multiple Products", record: SourceRecord | null = null) =>
     sameVendorProducts(catalog, record, kevEntry({ vendorProject, product }));
-  assert.deepEqual(from("Fortinet"), ["fortinet-fortios"]);
+  assert.deepEqual(from("Fortinet"), ["fortinet-fortios", "fortiweb", "fortimanager"]);
   assert.deepEqual(from("VMware"), ["vmware-esxi", "vmware-vcenter"]);
-  assert.deepEqual(from("Mitel"), []);
+  assert.deepEqual(from("Barracuda Networks"), []);
   assert.deepEqual(from("Fortinet", "FortiWeb"), [], "CISA names another product");
   assert.deepEqual(from("Apache", "Tomcat"), []);
   assert.deepEqual(from("Fortinet", "Multiple Products", source({ named: [{ vendor: "Fortinet", product: "FortiWeb" }] })), [], "the vendor names another product");
@@ -628,4 +628,52 @@ test("EPSS refreshes ignore noise", () => {
   assert.equal(withFreshEpss(vuln, { ...base, probability: base.probability - 0.005 }, "2026-12-25T00:00:00.000Z"), null);
   assert.equal(withFreshEpss(vuln, { ...base, probability: 0.5 }, "2026-12-25T00:00:00.000Z")?.epss?.probability, 0.5);
   assert.equal(withFreshEpss(vuln, undefined, "2026-12-25T00:00:00.000Z"), null);
+});
+
+test("Microsoft's SharePoint, which it calls Microsoft Office SharePoint, is not Office", () => {
+  const cisa = (product: string, shortDescription: string) =>
+    matchProducts(catalog, null, kevEntry({ vendorProject: "Microsoft", product, shortDescription }));
+  assert.deepEqual(cisa("SharePoint", "Microsoft Office SharePoint contains a code injection vulnerability."), ["sharepoint-server"]);
+  assert.deepEqual(cisa("Office", "Microsoft Office Word contains a security feature bypass vulnerability."), ["microsoft-office"]);
+
+  const description = "Deserialization of untrusted data in Microsoft Office SharePoint allows an attacker to execute code.";
+  const fromMicrosoft = source({ source: "secure@microsoft.com", description });
+  assert.deepEqual(matchProducts(catalog, fromMicrosoft, null), ["sharepoint-server"]);
+  const listed = source({ named: [{ vendor: "Microsoft", product: "Microsoft SharePoint Server 2019" }] });
+  assert.deepEqual(matchProducts(catalog, listed, null), ["sharepoint-server"]);
+});
+
+test("a product list naming the SD-WAN Manager or Controller is Cisco SD-WAN", () => {
+  for (const product of ["Cisco Catalyst SD-WAN Manager", "Cisco Catalyst SD-WAN Controller"]) {
+    assert.deepEqual(matchProducts(catalog, source({ named: [{ vendor: "Cisco", product }] }), null), ["cisco-sd-wan"], product);
+  }
+});
+
+test("Chrome is listed only for what CISA has as exploited", () => {
+  const record = source({ affected: [{ cpe: "google:chrome", range: "" }] });
+  assert.deepEqual(matchProducts(catalog, record, null), []);
+  assert.deepEqual(matchProducts(catalog, record, kevEntry({ vendorProject: "Google", product: "Chromium V8" })), ["chrome"]);
+});
+
+test("the newer products match CISA's names for them", () => {
+  const named = (vendorProject: string, product: string) =>
+    matchProducts(catalog, null, kevEntry({ vendorProject, product, shortDescription: "A bug." }));
+  assert.deepEqual(named("Apple", "iOS, iPadOS, and macOS"), ["apple-ios", "apple-macos"]);
+  assert.deepEqual(named("Apple", "OS X"), ["apple-macos"]);
+  assert.deepEqual(named("Microsoft", "Excel").concat(named("Cisco", "IOS")), ["microsoft-office"]);
+  assert.deepEqual(named("Versa", "SD-WAN Manager"), []);
+  assert.deepEqual(matchProducts(catalog, source({ description: "Zimbra Collaboration Suite (ZCS) before 10.1 allows script injection." }), null), ["zimbra"]);
+
+  for (const [vendorProject, product, slug] of [
+    ["Apple", "iOS and iPadOS", "apple-ios"], ["Cisco", "Catalyst SD-WAN Manager", "cisco-sd-wan"],
+    ["SonicWall", "SMA1000 Appliances", "sonicwall-sma"], ["Ivanti", "Endpoint Manager Mobile (EPMM)", "ivanti-epmm"],
+    ["Fortinet", "FortiWeb", "fortiweb"], ["Fortinet", "FortiManager", "fortimanager"],
+    ["ConnectWise", "ScreenConnect", "screenconnect"], ["Mitel", "MiCollab", "mitel-micollab"],
+    ["Google", "Chromium V8", "chrome"], ["JetBrains", "TeamCity", "teamcity"], ["JFrog", "Artifactory", "artifactory"],
+    ["Argo Project", "Argo CD", "argo-cd"], ["Apache", "Tomcat", "tomcat"], ["Drupal", "Core", "drupal"],
+    ["Synacor", "Zimbra Collaboration Suite (ZCS)", "zimbra"], ["BerriAI", "LiteLLM", "litellm"], ["PaperCut", "NG/MF", "papercut"],
+  ] as const) {
+    const entry = kevEntry({ vendorProject, product, shortDescription: `${vendorProject} ${product} contains a bug.` });
+    assert.deepEqual(matchProducts(catalog, null, entry), [slug], `${vendorProject} ${product}`);
+  }
 });

@@ -27,6 +27,9 @@ function namesProduct(text: string, alias: string): boolean {
   return [...text.matchAll(pattern)].some((m) => !followsAsSibling(text.slice(m.index + m[0].length)));
 }
 
+/** Microsoft writes "Microsoft Office SharePoint", which is not Office. */
+const withoutOfficePrefix = (text: string) => text.replace(/\bOffice (?=SharePoint\b)/gi, "");
+
 /** Words that may come before a product's name in a vendor's product list: "Cisco Secure Firewall Threat Defense". */
 const LEAD = /^(?:the|by|build|of|secure|firewall|project|inc|labs)$/i;
 
@@ -70,11 +73,14 @@ function cisaNames(kev: KevEntry, alias: string, { vendor, name }: Product): boo
   // CISA uses short names too: "Microsoft", "Windows".
   if (own && !sameVendor) return false;
   const plain = alias.replace(/^own:/, "");
-  if (startsWithProduct(kev.vendorProject, kev.product, plain, vendor, false)) return true;
+  // Apple's entries list several systems: "iOS, iPadOS, and macOS".
+  const parts = cisaVendor === "apple" ? kev.product.split(/,\s*(?:and\s+)?|\s+and\s+/) : [kev.product];
+  if (parts.some((part) => startsWithProduct(kev.vendorProject, part, plain, vendor, false))) return true;
   if (!own && namesProduct(`${kev.vendorProject} ${kev.product}`, plain)) return true;
   if (!sameVendor) return false;
   const vague = VAGUE.test(kev.product) || firstWord(kev.product) === kev.product.toLowerCase() && firstWord(kev.product) === cisaVendor;
-  return vague ? namesProduct(kev.shortDescription, plain) : startsWithProduct("", kev.shortDescription, plain, vendor, false);
+  const description = withoutOfficePrefix(kev.shortDescription);
+  return vague ? namesProduct(description, plain) : startsWithProduct("", description, plain, vendor, false);
 }
 
 /** The part before the product's name, such as "A flaw was found in the". A full statement is about something else. */
@@ -109,7 +115,7 @@ function vendorNames(description: string, alias: string): boolean {
   if (alias === "own:*") return true;
   const name = alias.replace(/^own:/, "");
   if (!mentions(description, name)) return false;
-  const start = sentencesOf(description).slice(0, 2).join(" ");
+  const start = sentencesOf(withoutOfficePrefix(description)).slice(0, 2).join(" ");
   return new RegExp(`${START}${escapeRegExp(name)}${END}`, "iu").test(start);
 }
 
@@ -147,6 +153,7 @@ export function matchProducts(catalog: readonly Product[], record: SourceRecord 
 
   return catalog
     .filter((product) => {
+      if (!kev && product.kev_only) return false;
       if (record && isFromRepositoryOf(record, product)) return true;
       const byVendor = record?.source !== undefined && product.cna.includes(record.source);
       return product.aliases.some((alias) => {
