@@ -691,3 +691,8 @@ test("what a product is for is not picked as the impact", () => {
   assert.equal(impactSentence(text), null);
   assert.equal(summarySentence(text), "The filter does not check its input.");
 });
+
+test("a sentence that reports the fix and then says what the flaw allowed is kept", () => {
+  const text = "GitLab has remediated an issue in GitLab CE/EE that could have allowed an authenticated user to read secrets.";
+  assert.equal(impactSentence(text), text);
+});

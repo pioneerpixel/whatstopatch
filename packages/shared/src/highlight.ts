@@ -15,6 +15,9 @@ const BOILERPLATE = /^(?:In the Linux kernel, the following vulnerability has be
 const REMEDY =
   /\b(?:(?:has|have) (?:remediated|fixed|patched|addressed|resolved)|(?:is|are|was|were|has been|have been) (?:\w+ )?(?:addressed|fixed|remediated|resolved|patched|mitigated)|as a (?:workaround|mitigation)|can be mitigated|(?:can|will|would) (?:prevent|mitigate)|(?<!\b(?:fails?|failed|failure|unable) )to (?:prevent|mitigate) (?:this|the|exploitation))\b/i;
 
+/** GitLab's wording: the fix is mentioned, and then what the flaw allowed. */
+const REPORTED_AND_DESCRIBED = /\b(?:has|have) remediated an issue\b.*\b(?:allow|result|lead|enabl|permit)/i;
+
 /** Says that something cannot be done. */
 const NEGATED =
   /\b(?:(?:does|do|did|is|are|can|could|will|would)(?: not|n't)|cannot) (?:be )?(?:allow|enable|permit|affected|vulnerable|exploit|exploited|lead|result)\b|\bnot affected\b/i;
@@ -40,7 +43,7 @@ export const unwrap = (text: string): string => text.replace(/\r\n/g, "\n").repl
 
 const informative = (description: string) => sentencesOf(description).filter((s) => !BOILERPLATE.test(s));
 
-const usable = (sentence: string) => !isAdvice(sentence) && !REMEDY.test(sentence) && !NEGATED.test(sentence);
+const usable = (sentence: string) => !isAdvice(sentence) && (!REMEDY.test(sentence) || REPORTED_AND_DESCRIBED.test(sentence)) && !NEGATED.test(sentence);
 
 /** The first sentence that says what an attacker can do, exactly as written, if there is one. */
 export const impactSentence = (description: string): string | null =>
