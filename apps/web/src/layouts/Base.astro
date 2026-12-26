@@ -37,7 +37,11 @@ const canonical = new URL(path, Astro.site).href;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {!isPrivate && <meta property="og:url" content={canonical} />}
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={new URL("/og.png", Astro.site).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="WhatsToPatch: what attackers use now, and what the vendor says about it" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#1d2b38" />
     {jsonLd.map((data) => <script type="application/ld+json" is:inline set:html={jsonForScript(data)} />)}
   </head>
@@ -68,8 +72,13 @@ const canonical = new URL(path, Astro.site).href;
           (copyright The MITRE Corporation, <a href="https://www.cve.org/Legal/TermsOfUse">terms of use</a>). This product uses
           data from the NVD API but is not endorsed or certified by the NVD.
         </p>
+        <p class="max-w-[75ch]">
+          <a href="/#terms">What the labels and words mean</a>. We count visits from our feed and alerts, and clicks to other
+          sites, as daily totals without cookies.
+        </p>
       </div>
     </footer>
     {!isPrivate && <StackDrawer />}
   </body>
+  <script src="../scripts/analytics.ts"></script>
 </html>

@@ -1,3 +1,5 @@
+import type { VisitSource } from "./types.ts";
+
 /**
  * Percent-encodes text for a `#:~:text=` directive. encodeURIComponent already
  * covers "&", "," and whitespace, but leaves "-" alone, and an unencoded "-" is
@@ -9,6 +11,14 @@ export function encodeTextFragment(text: string): string {
     /[-!'()*~_]/g,
     (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`,
   );
+}
+
+/** Tags a link that leads back to the site, so visits from the feed and alerts can be counted. */
+export function taggedSiteUrl(url: string, source: VisitSource): string {
+  const tagged = new URL(url);
+  tagged.searchParams.set("utm_source", source);
+  tagged.searchParams.set("utm_medium", source === "rss" ? "feed" : "alert");
+  return tagged.href;
 }
 
 /**

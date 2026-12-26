@@ -1,5 +1,6 @@
+import { signalLabels } from "@whatstopatch/shared/escape";
 import type { FeedItem } from "@whatstopatch/shared/types";
-import { formatPercent, vendorLine } from "../lib/format.ts";
+import { vendorLine } from "../lib/format.ts";
 import { cloneTemplate, find } from "./dom.ts";
 import { catalogBySlug, getStack } from "./store.ts";
 
@@ -31,9 +32,9 @@ export function renderRow(item: FeedItem, compact = false): HTMLElement {
   const vendor = vendorLine(item);
   set("vendor-label", vendor.label);
   set("vendor-text", vendor.text);
-  setSignal(row, "kev", item.is_kev ? "CISA KEV ACTIVE" : null);
-  setSignal(row, "epss", item.epss === null ? null : `EPSS ${formatPercent(item.epss)}`);
-  setSignal(row, "cvss", item.cvss === null ? null : `CVSS ${item.cvss.toFixed(1)}`);
+  setSignal(row, "kev", item.is_kev ? signalLabels.kev : null);
+  setSignal(row, "epss", item.is_kev || item.epss === null ? null : signalLabels.epss(item.epss));
+  setSignal(row, "cvss", item.cvss === null ? null : signalLabels.cvss(item.cvss));
   find('[data-f="products"]', row).replaceChildren(...item.product_slugs.map(renderTag));
   return row;
 }

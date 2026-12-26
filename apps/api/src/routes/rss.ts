@@ -1,5 +1,5 @@
 import { escapeXml } from "@whatstopatch/shared/escape";
-import { buildAdvisoryUrl } from "@whatstopatch/shared/text-fragment";
+import { buildAdvisoryUrl, taggedSiteUrl } from "@whatstopatch/shared/text-fragment";
 import type { FeedFile, FeedItem } from "@whatstopatch/shared/types";
 import { signalLine, vendorLines } from "@whatstopatch/shared/webhook-format";
 import { normalizeSlugs } from "../catalog.ts";
@@ -24,7 +24,7 @@ function renderItem(item: FeedItem, site: string): string {
   return [
     "<item>",
     `<title>${escapeXml(`${item.is_kev ? "[Exploited] " : ""}${item.cve_id}: ${item.title}`)}</title>`,
-    `<link>${escapeXml(`${site}/cve/${item.cve_id}`)}</link>`,
+    `<link>${escapeXml(taggedSiteUrl(`${site}/cve/${item.cve_id}`, "rss"))}</link>`,
     `<guid isPermaLink="false">${escapeXml(guid)}</guid>`,
     `<pubDate>${new Date(item.signal_at).toUTCString()}</pubDate>`,
     ...item.product_slugs.map((slug) => `<category>${escapeXml(slug)}</category>`),
@@ -39,7 +39,7 @@ export function renderRss(items: FeedItem[], slugs: string[], site: string, self
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>',
     `<title>${escapeXml(title)}</title>`,
-    `<link>${escapeXml(slugs.length > 0 ? `${site}/?stack=${slugs.join(",")}` : site)}</link>`,
+    `<link>${escapeXml(taggedSiteUrl(slugs.length > 0 ? `${site}/?stack=${slugs.join(",")}` : site, "rss"))}</link>`,
     "<description>Exploited and high-risk vulnerabilities, with quotes from the vendor where it published them.</description>",
     "<language>en</language>",
     `<ttl>${MAX_AGE_SECONDS / 60}</ttl>`,

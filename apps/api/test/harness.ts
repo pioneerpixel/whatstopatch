@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import type { Env } from "../src/env.ts";
 import worker from "../src/index.ts";
@@ -7,7 +7,8 @@ import worker from "../src/index.ts";
 /** D1's API on top of node:sqlite, so the tests run the real migration and SQL. */
 function createD1() {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+  const migrations = new URL("../migrations/", import.meta.url);
+  for (const file of readdirSync(migrations).sort()) db.exec(readFileSync(new URL(file, migrations), "utf8"));
 
   function executeWith(sql: string, params: SQLInputValue[]) {
     const { changes } = db.prepare(sql).run(...params);
@@ -60,6 +61,7 @@ export function createHarness(respond: Responder = () => undefined) {
         return { success: (requests.get(key) ?? 0) <= 10 };
       },
     } as RateLimit,
+    HIT_LIMITER: { limit: async () => ({ success: true }) } as RateLimit,
     GITHUB_OWNER: "acme", GITHUB_REPO: "wtp", APP_BASE_URL: SITE, RESEND_FROM_EMAIL: "alerts@site.test",
     STRIPE_SECRET_KEY: "sk_test", STRIPE_WEBHOOK_SECRET: STRIPE_SECRET, STRIPE_PRICE_ID: "price_1",
     INTERNAL_SYNC_SECRET: SYNC_SECRET, GITHUB_DISPATCH_TOKEN: "ghp_test", RESEND_API_KEY: "re_test",

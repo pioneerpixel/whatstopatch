@@ -2,6 +2,7 @@ import type { Env } from "./env.ts";
 import { HttpError, isRateLimited, json, log, withCors } from "./http.ts";
 import { handleCheckout, handleCheckoutSession } from "./routes/checkout.ts";
 import { handleDispatch } from "./routes/dispatch.ts";
+import { handleHit } from "./routes/hit.ts";
 import {
   handleGetManage, handlePortal, handlePutManage, handleRecover, handleTestWebhook,
 } from "./routes/manage.ts";
@@ -13,6 +14,7 @@ type Handler = (request: Request, env: Env, ctx: ExecutionContext) => Promise<Re
 
 const ROUTES: Record<string, Partial<Record<string, Handler>>> = {
   "/api/rss": { GET: handleRss },
+  "/api/hit": { POST: handleHit },
   "/api/checkout": { POST: handleCheckout },
   "/api/checkout/session": { GET: handleCheckoutSession },
   "/api/webhooks/stripe": { POST: handleStripeWebhook },

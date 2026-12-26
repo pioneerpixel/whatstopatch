@@ -1,6 +1,8 @@
 export interface Env {
   DB: D1Database;
   RATE_LIMITER: RateLimit;
+  /** Its own limit, so counting clicks never uses up the one for checkout. */
+  HIT_LIMITER: RateLimit;
 
   GITHUB_OWNER: string;
   GITHUB_REPO: string;

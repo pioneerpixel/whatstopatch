@@ -10,7 +10,8 @@
     { "binding": "DB", "database_name": "whatstopatch-db", "migrations_dir": "migrations" }
   ],
   // Requests per minute and network, for the routes that write data or call another service.
-  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "4021", "simple": { "limit": 10, "period": 60 } }],
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "4021", "simple": { "limit": 10, "period": 60 } },
+    { "name": "HIT_LIMITER", "namespace_id": "4022", "simple": { "limit": 60, "period": 60 } }],
   "triggers": { "crons": ["0 */4 * * *"] },
   "vars": {
     // For local development. deploy.yml replaces these with the real values.
@@ -19,5 +20,6 @@
     "APP_BASE_URL": "http://localhost:4321",
     "RESEND_FROM_EMAIL": "alerts@whatstopatch.com"
   },
-  "observability": { "enabled": true, "traces": { "enabled": true } }
+  // No log line per request, which would keep visitors' addresses.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false }, "traces": { "enabled": true } }
 }

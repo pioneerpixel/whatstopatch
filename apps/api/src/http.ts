@@ -60,9 +60,11 @@ export function bearerToken(request: Request): string | null {
 
 /** For routes that make Stripe, Resend or a webhook do something for the caller. */
 export async function isRateLimited(request: Request, env: Env): Promise<boolean> {
-  const { success } = await env.RATE_LIMITER.limit({ key: clientNetwork(request.headers.get("CF-Connecting-IP") ?? "unknown") });
+  const { success } = await env.RATE_LIMITER.limit({ key: clientNetworkOf(request) });
   return !success;
 }
+
+export const clientNetworkOf = (request: Request) => clientNetwork(request.headers.get("CF-Connecting-IP") ?? "unknown");
 
 /** An IPv6 customer can get a whole /48, so counting single addresses would limit nobody. */
 function clientNetwork(ip: string): string {

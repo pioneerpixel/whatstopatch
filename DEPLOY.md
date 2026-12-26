@@ -123,6 +123,18 @@ If a secret ever ends up in a commit, replace it at the provider right away. Del
 3. Try the whole payment flow in Stripe test mode with the card `4242 4242 4242 4242`. The welcome message should reach your
    webhook, and the success page should show your manage link.
 
+## Visitor numbers
+
+The API keeps daily totals of visits from the RSS feed and alerts, and of clicks from the site to other sites. To read the last
+30 days, run this in the Cloudflare dashboard under **Storage & Databases > D1 > whatstopatch-db > Console**:
+
+```sql
+SELECT kind, key, SUM(count) AS total FROM hits WHERE day >= date('now', '-30 days') GROUP BY kind, key ORDER BY total DESC;
+```
+
+Visits are counted only from links that carry our own tags. For page views and referring sites, turn on Web Analytics
+for the Pages project under **Workers & Pages > whatstopatch > Metrics**.
+
 ## Good to know
 
 - **Actions minutes** are free without a limit for as long as the repository stays public.

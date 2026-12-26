@@ -55,7 +55,7 @@ const jsonLd = [
         <button type="button" class="choice" data-niche-filter="cloud-stack" aria-pressed="false">Cloud & DevOps</button>
       </div>
       <label class="flex min-h-11 items-center gap-2 px-2 font-semibold">
-        <input class="size-5 accent-live" type="checkbox" data-kev-only /> CISA KEV only
+        <input class="size-5 accent-live" type="checkbox" data-kev-only /> Known exploited only
       </label>
     </div>
   </section>
@@ -96,20 +96,27 @@ const jsonLd = [
   </section>
 
   <section class="mx-auto max-w-7xl px-4 pt-14 sm:px-6" aria-labelledby="how-heading">
-    <h2 class="text-3xl" id="how-heading">What makes the list</h2>
+    <h2 class="text-3xl" id="how-heading">What makes the list, and what the labels mean</h2>
     <dl class="mt-4 grid gap-x-10 gap-y-5 md:grid-cols-3">
       <div>
-        <dt class="font-display text-xl font-semibold">CISA KEV</dt>
+        <dt class="font-display text-xl font-semibold">Known exploited (CISA KEV)</dt>
         <dd class="mt-1">The US cybersecurity agency has evidence that the vulnerability is being used in attacks. Every new entry is listed.</dd>
       </div>
       <div>
-        <dt class="font-display text-xl font-semibold">EPSS of 10% or more</dt>
+        <dt class="font-display text-xl font-semibold">Attack chance of 10% or more (EPSS)</dt>
         <dd class="mt-1">FIRST estimates the chance of an attack in the next 30 days. Most CVEs score well below 1%. We list these only for the {products.length} products we track.</dd>
       </div>
       <div>
-        <dt class="font-display text-xl font-semibold">CVSS of 8.0 or more</dt>
+        <dt class="font-display text-xl font-semibold">Severity of 8.0 or more (CVSS)</dt>
         <dd class="mt-1">The damage would be severe. These too are only for the products we track.</dd>
       </div>
+    </dl>
+    <h3 class="mt-8 text-2xl" id="terms">Other words we use</h3>
+    <dl class="mt-3 grid gap-x-10 gap-y-4 md:grid-cols-2">
+      <div><dt class="font-semibold">CVE</dt><dd>The public ID number of one vulnerability, such as CVE-2024-21762.</dd></div>
+      <div><dt class="font-semibold">Ransomware</dt><dd>Malicious software that locks or steals data and demands payment.</dd></div>
+      <div><dt class="font-semibold">RSS feed</dt><dd>An address that a feed reader checks, to show you new entries as they appear.</dd></div>
+      <div><dt class="font-semibold">Webhook</dt><dd>An address in Slack, Discord, Teams or your own service that receives our messages.</dd></div>
     </dl>
     <p class="mt-5 max-w-[70ch]">We have followed new vulnerabilities since {trackingSince}. Of the older ones, only a few are here.</p>
   </section>

@@ -21,8 +21,8 @@ const urgency = urgencyOf(list);
 const highest = (values: (number | undefined)[]) => Math.max(...values.filter((v): v is number => v !== undefined));
 const metrics = list.length === 0 ? [] : [
   { label: "Used in attacks", value: String(exploited.length) },
-  { label: "Highest EPSS", value: list.some((v) => v.epss) ? formatPercent(highest(list.map((v) => v.epss?.probability))) : "None" },
-  { label: "Highest CVSS", value: list.some((v) => v.cvss) ? highest(list.map((v) => v.cvss?.score)).toFixed(1) : "None" },
+  { label: "Highest attack chance (EPSS)", value: list.some((v) => v.epss) ? formatPercent(highest(list.map((v) => v.epss?.probability))) : "None" },
+  { label: "Highest severity (CVSS)", value: list.some((v) => v.cvss) ? highest(list.map((v) => v.cvss?.score)).toFixed(1) : "None" },
   { label: "Last change", value: formatDate(list.map((v) => v.signal_at).sort().at(-1) ?? "") },
 ];
 const related = products

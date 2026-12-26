@@ -1,11 +1,11 @@
 ---
-import { formatPercent } from "../lib/format.ts";
+import { signalLabels } from "@whatstopatch/shared/escape";
 
 interface Props { isKev: boolean; epss: number | null; cvss: number | null }
 const { isKev, epss, cvss } = Astro.props;
 ---
 <span class="inline-flex flex-wrap gap-1.5">
-  <span class="signal signal-kev" data-f="kev" hidden={!isKev}>CISA KEV ACTIVE</span>
-  <span class="signal signal-epss" data-f="epss" hidden={epss === null}>{epss === null ? "" : `EPSS ${formatPercent(epss)}`}</span>
-  <span class="signal signal-cvss" data-f="cvss" hidden={cvss === null}>{cvss === null ? "" : `CVSS ${cvss.toFixed(1)}`}</span>
+  <span class="signal signal-kev" data-f="kev" title="CISA KEV: the US cybersecurity agency has evidence of attacks" hidden={!isKev}>{signalLabels.kev}</span>
+  <span class="signal signal-epss" data-f="epss" title="EPSS: estimated chance of an attack in the next 30 days" hidden={isKev || epss === null}>{epss === null ? "" : signalLabels.epss(epss)}</span>
+  <span class="signal signal-cvss" data-f="cvss" title="CVSS: how severe the damage would be, from 0 to 10" hidden={cvss === null}>{cvss === null ? "" : signalLabels.cvss(cvss)}</span>
 </span>

@@ -1,6 +1,6 @@
-import { formatPercent, truncate } from "./escape.ts";
-import { buildAdvisoryUrl } from "./text-fragment.ts";
-import type { FeedItem, WebhookType } from "./types.ts";
+import { signalLabels, truncate } from "./escape.ts";
+import { buildAdvisoryUrl, taggedSiteUrl } from "./text-fragment.ts";
+import type { FeedItem, VisitSource, WebhookType } from "./types.ts";
 
 export type MessageKind = "alert" | "welcome" | "test";
 
@@ -18,9 +18,9 @@ const AMBER = 0xb87900;
 
 export function signalLine(item: FeedItem): string {
   const parts: string[] = [];
-  if (item.is_kev) parts.push("CISA KEV ACTIVE");
-  if (item.epss !== null) parts.push(`EPSS ${formatPercent(item.epss)}`);
-  if (item.cvss !== null) parts.push(`CVSS ${item.cvss.toFixed(1)}`);
+  if (item.is_kev) parts.push(signalLabels.kev);
+  if (!item.is_kev && item.epss !== null) parts.push(signalLabels.epss(item.epss));
+  if (item.cvss !== null) parts.push(signalLabels.cvss(item.cvss));
   return parts.join(", ");
 }
 
@@ -36,7 +36,8 @@ function intro({ kind }: WebhookMessage): string | null {
   return null;
 }
 
-const runbookUrl = (msg: WebhookMessage, item: FeedItem) => `${msg.siteUrl}/cve/${item.cve_id}`;
+const runbookUrl = (msg: WebhookMessage, item: FeedItem, source: VisitSource) =>
+  taggedSiteUrl(`${msg.siteUrl}/cve/${item.cve_id}`, source);
 const advisoryUrl = (item: FeedItem) =>
   buildAdvisoryUrl(item.advisory_url, item.vendor_highlight_phrase, item.cve_id);
 
@@ -70,7 +71,7 @@ function slackBody(msg: WebhookMessage) {
           // Stops Slack from turning addresses inside the text into links.
           verbatim: true,
           text: [
-            `*${slackLink(runbookUrl(msg, item), item.cve_id)}* ${slackEscape(truncate(item.title, 160))}`,
+            `*${slackLink(runbookUrl(msg, item, "slack"), item.cve_id)}* ${slackEscape(truncate(item.title, 160))}`,
             `*${signalLine(item)}*`,
             slackEscape(truncate(item.plain_summary, 480)),
             ...vendorLines(item).map(({ label, text }) => `*${slackEscape(label)}:* ${slackEscape(text)}`),
@@ -97,7 +98,7 @@ function discordBody(msg: WebhookMessage) {
       const link = `[Open the official source](${advisoryUrl(item)})`;
       return {
         title: truncate(`${item.cve_id}: ${item.title}`, 110),
-        url: runbookUrl(msg, item),
+        url: runbookUrl(msg, item, "discord"),
         color: item.is_kev ? RED : AMBER,
         description: discordEscape(truncate(item.plain_summary, 200)),
         fields: [
@@ -140,7 +141,7 @@ function teamsBody(msg: WebhookMessage) {
         {
           type: "ActionSet",
           actions: [
-            { type: "Action.OpenUrl", title: "Open CVE page", url: runbookUrl(msg, item) },
+            { type: "Action.OpenUrl", title: "Open CVE page", url: runbookUrl(msg, item, "teams") },
             { type: "Action.OpenUrl", title: "Official source", url: advisoryUrl(item) },
           ],
         },
@@ -172,7 +173,7 @@ function jsonBody(msg: WebhookMessage) {
     created_at: msg.createdAt,
     vulnerabilities: msg.items.map((item) => ({
       ...item,
-      runbook_url: runbookUrl(msg, item),
+      runbook_url: runbookUrl(msg, item, "json"),
       highlighted_advisory_url: advisoryUrl(item),
     })),
   };

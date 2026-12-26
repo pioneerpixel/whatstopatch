@@ -17,6 +17,10 @@ export const WEBHOOK_TYPE_LABELS: Record<WebhookType, string> = {
 export const MIN_CVSS = 8.0;
 export const MIN_EPSS = 0.1;
 
+/** The utm_source values on links that lead back to the site. Only these are counted. */
+export const VISIT_SOURCES = ["rss", "slack", "discord", "teams", "json"] as const;
+export type VisitSource = (typeof VISIT_SOURCES)[number];
+
 /** Keeps a Discord message below its 6,000 character embed limit. */
 export const MAX_ITEMS_PER_MESSAGE = 5;
 

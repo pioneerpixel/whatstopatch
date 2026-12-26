@@ -20,6 +20,13 @@ export function formatPercent(p: number): string {
   return p < 1 && p >= 0.9995 ? ">99.9%" : `${(p * 100).toFixed(1)}%`;
 }
 
+/** The plain words for the three signals, the same on the site, in the feed and in alerts. */
+export const signalLabels = {
+  kev: "Known exploited",
+  epss: (p: number) => `${p < 0.0005 ? "<0.1%" : formatPercent(p)} attack chance`,
+  cvss: (score: number) => `Severity ${score.toFixed(1)}/10`,
+};
+
 export function truncate(value: string, max: number): string {
   return value.length <= max ? value : `${value.slice(0, max - 1).trimEnd()}…`;
 }
