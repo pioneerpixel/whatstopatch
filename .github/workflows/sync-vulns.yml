@@ -1,9 +1,10 @@
 name: Sync vulnerabilities
 
-# The Worker's cron trigger starts this every 4 hours through repository_dispatch.
+# Every 4 hours, away from the start of the hour, when GitHub's schedules run late.
+# GitHub pauses a schedule after 60 days without activity in the repository.
 on:
-  repository_dispatch:
-    types: [sync-vulns]
+  schedule:
+    - cron: "17 */4 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -13,7 +14,7 @@ concurrency:
 permissions: {}
 
 jobs:
-  # Handles untrusted feed data and model output, so it cannot write to the repository.
+  # Handles untrusted feed data and vendor pages, so it cannot write to the repository.
   ingest:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -33,13 +34,9 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
 
-      - name: Fetch, filter and summarize
+      - name: Fetch and filter
         run: npx tsx scripts/ingest.ts
         env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
 

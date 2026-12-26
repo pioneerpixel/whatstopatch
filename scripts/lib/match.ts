@@ -127,19 +127,6 @@ const firstWord = (value: string) => value.toLowerCase().split(/\s+/)[0];
 const VAGUE = /\bmultiple\b/i;
 
 /**
- * The products a model may choose from when nothing matched. That only makes sense
- * for a CISA entry as vague as "Fortinet: Multiple Products", and the choice is
- * limited to that vendor. "Fortinet: FortiWeb", or product data from NVD or the
- * vendor, already says that it is not one of ours.
- */
-export function sameVendorProducts(catalog: readonly Product[], record: SourceRecord | null, kev: KevEntry | null): string[] {
-  if (!kev || !VAGUE.test(kev.product)) return [];
-  if (record && record.affected.length + (record.named ?? []).length > 0) return [];
-  const vendor = firstWord(kev.vendorProject);
-  return catalog.filter((p) => firstWord(p.vendor) === vendor || firstWord(p.name) === vendor).map((p) => p.slug);
-}
-
-/**
  * Which catalog products a CVE affects. Structured data and the maintainers' own
  * repository beat text, and the products a vendor names in its own CVE record beat
  * a guess from the description.

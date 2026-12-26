@@ -1,4 +1,5 @@
 import { signalLabels, truncate } from "./escape.ts";
+import { shorten } from "./highlight.ts";
 import { buildAdvisoryUrl, taggedSiteUrl } from "./text-fragment.ts";
 import type { FeedItem, VisitSource, WebhookType } from "./types.ts";
 
@@ -55,6 +56,9 @@ const slackEscape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 const slackLink = (url: string, label: string) =>
   `<${url.replace(/&/g, "&amp;").replace(/\|/g, "%7C").replace(/>/g, "%3E")}|${label}>`;
 
+/** Many titles are the description itself, which would print it twice. */
+const repeatsTitle = (item: FeedItem) => item.title === item.plain_summary && item.title.length <= 90;
+
 function slackBody(msg: WebhookMessage) {
   const blocks: unknown[] = [
     { type: "header", text: { type: "plain_text", text: headline(msg) } },
@@ -73,7 +77,7 @@ function slackBody(msg: WebhookMessage) {
           text: [
             `*${slackLink(runbookUrl(msg, item, "slack"), item.cve_id)}* ${slackEscape(truncate(item.title, 160))}`,
             `*${signalLine(item)}*`,
-            slackEscape(truncate(item.plain_summary, 480)),
+            ...(repeatsTitle(item) ? [] : [slackEscape(truncate(item.plain_summary, 480))]),
             ...vendorLines(item).map(({ label, text }) => `*${slackEscape(label)}:* ${slackEscape(text)}`),
             `${slackLink(advisoryUrl(item), "Open the official source")}`,
           ].join("\n"),
@@ -100,7 +104,7 @@ function discordBody(msg: WebhookMessage) {
         title: truncate(`${item.cve_id}: ${item.title}`, 110),
         url: runbookUrl(msg, item, "discord"),
         color: item.is_kev ? RED : AMBER,
-        description: discordEscape(truncate(item.plain_summary, 200)),
+        ...(repeatsTitle(item) ? {} : { description: discordEscape(shorten(item.plain_summary, 200)) }),
         fields: [
           { name: "Signal", value: signalLine(item) || "High risk", inline: false },
           ...vendorLines(item).map(({ label, text }) => ({ name: label, value: truncate(discordEscape(text), room), inline: false })),
@@ -133,7 +137,7 @@ function teamsBody(msg: WebhookMessage) {
           spacing: "None",
           wrap: true,
         },
-        { type: "TextBlock", text: item.plain_summary, wrap: true },
+        ...(repeatsTitle(item) ? [] : [{ type: "TextBlock", text: item.plain_summary, wrap: true }]),
         ...vendorLines(item).flatMap(({ label, text }) => [
           { type: "TextBlock", text: label, weight: "Bolder", wrap: true },
           { type: "TextBlock", text, spacing: "None", wrap: true },
@@ -193,7 +197,7 @@ export const SAMPLE_ITEM: FeedItem = {
   cve_id: "CVE-2024-21762",
   title: "Fortinet FortiOS SSL VPN out-of-bounds write",
   plain_summary:
-    "The FortiOS SSL VPN service writes outside its memory buffer when it handles certain HTTP requests. Anyone who can reach the VPN port can use this to run code on the firewall without logging in.",
+    "A out-of-bounds write vulnerability in Fortinet FortiOS 7.4.0 through 7.4.2, FortiOS 7.2.0 through 7.2.6, FortiOS 7.0.0 … allows attacker to execute unauthorized code or commands via specifically crafted requests",
   vendor: {
     source: "Fortinet",
     affected:

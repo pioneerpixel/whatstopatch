@@ -27,8 +27,9 @@ WhatsToPatch never writes fixes, commands or recommendations of its own. This ru
   data in one format. The vendor's name and a link to the original are always next to them.
 - The first six CVEs were added by hand. They also quote pages on the vendors' own websites.
 - If the vendor has no text we can quote, the page says so and links to the official source.
-- A language model writes only the short description of the flaw. Descriptions with recognizable advice or version numbers in them
-  are refused, links are removed, and the model can only name products that we matched or that come from the vendor CISA names.
+- No AI model writes anything. A flaw is described in the official description's own words. Its page highlights the sentence
+  about what an attacker can do, and lists and alerts show that sentence. A simple rule picks it, so it can miss. Linux kernel
+  entries are summed up by the title of the fix, with nothing highlighted.
 - Recognizable advice in somebody else's description of a CVE is left out and marked with […].
 - An old notice can name a version that has newer holes. So each page also lists what CISA has
   added for that product since, going by the product names CISA uses.
@@ -41,7 +42,7 @@ The checks for advice look for typical wording, so they can miss some. Vendors a
 | --- | --- |
 | [`apps/web`](apps/web) | Static website (Astro, Tailwind) on Cloudflare Pages |
 | [`apps/api`](apps/api) | Cloudflare Worker with a D1 database: RSS, Stripe Checkout links, webhook alerts |
-| [`scripts`](scripts) | Collects, filters and summarizes vulnerabilities. Runs in GitHub Actions every 4 hours |
+| [`scripts`](scripts) | Collects and filters vulnerabilities. Runs in GitHub Actions every 4 hours |
 | [`packages/shared`](packages/shared) | Data schemas and helpers used by all three |
 | [`data`](data) | Product catalog and published vulnerabilities, updated by the sync |
 
@@ -83,7 +84,7 @@ Keep the website running too, because the RSS feeds read their data from it.
 - [National Vulnerability Database](https://nvd.nist.gov/). This product uses data from the NVD API but is not endorsed or
   certified by the NVD.
 - [GitHub Advisory Database](https://github.com/advisories), licensed under
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Descriptions are shortened or summarized.
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Lists and alerts show one sentence of a description.
 - Advisories that maintainers publish in their own GitHub repositories
 - [CVE List](https://www.cve.org/), copyright The MITRE Corporation
 

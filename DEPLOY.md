@@ -4,8 +4,7 @@ Everything runs on free plans, from a public repository. You set up the accounts
 You never need to install or log in to Wrangler on your own computer.
 
 You can go live in parts. The website and the RSS feeds only need Cloudflare (step 1) and `INTERNAL_SYNC_SECRET`. Until all three
-Stripe secrets are set, the website does not offer webhook alerts. New vulnerabilities need an AI key (step 4), and the 4-hour
-schedule needs `GH_DISPATCH_TOKEN` (step 3). After you add a secret, run the Deploy workflow again. Until the variable
+Stripe secrets are set, the website does not offer webhook alerts. The sync of new vulnerabilities needs no key. After you add a secret, run the Deploy workflow again. Until the variable
 `PUBLIC_API_BASE_URL` is set, a push to `main` runs the checks and deploys nothing.
 
 ## 1. Cloudflare
@@ -29,7 +28,7 @@ You do not have to set the site address either. If someone else already has `wha
 project a slightly different address, and every deploy looks up the right one. After the first deploy you can see it in the
 dashboard under **Workers & Pages**.
 
-To use your own domain, connect it to the Pages project first. Then set it as `PUBLIC_SITE_URL` (see step 5) and run the Deploy
+To use your own domain, connect it to the Pages project first. Then set it as `PUBLIC_SITE_URL` (see step 4) and run the Deploy
 workflow again.
 
 ## 2. Stripe
@@ -49,21 +48,16 @@ Do this in test mode first, then repeat it in live mode.
    subscription and send them to `https://<your site>/manage`. Then nobody pays twice by accident.
 6. Copy the secret key. A restricted key is safer: Checkout Sessions (write), Customer portal (write), Subscriptions (read).
 
-## 3. GitHub token for the 4-hour schedule
+## 3. Email and NVD keys
 
-Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) for this repository only,
-with **Contents: Read and write**. GitHub asks for that permission to start the sync, but it also allows pushing code, so keep
-the token nowhere except in the repository secrets. When it expires the syncs stop, so set yourself a reminder.
-
-## 4. AI and email keys
-
-- **Groq** (first choice): create a key at [console.groq.com](https://console.groq.com/keys).
-- **Google AI Studio** (fallback): create a key at [aistudio.google.com](https://aistudio.google.com/apikey).
 - **NVD** (optional, makes syncs faster): request a key at [nvd.nist.gov](https://nvd.nist.gov/developers/request-an-api-key).
 - **Resend** (optional, for "Lost your token?" emails): verify your domain, then create a key at [resend.com](https://resend.com/api-keys).
   Without it, the manage page sends customers who lose their link to the support details on their Stripe receipt (see step 2).
 
-## 5. GitHub repository settings
+The sync needs no key of its own. GitHub starts it every 4 hours, and pauses that after 60 days without activity in the
+repository. If it does, enable the workflow again on the Actions tab.
+
+## 4. GitHub repository settings
 
 Add these under **Settings > Secrets and variables > Actions**.
 
@@ -74,16 +68,11 @@ Add these under **Settings > Secrets and variables > Actions**.
 | `CLOUDFLARE_API_TOKEN` | Token from step 1 | Yes |
 | `CLOUDFLARE_ACCOUNT_ID` | Account ID from step 1 | Yes |
 | `INTERNAL_SYNC_SECRET` | A long random string, for example from `openssl rand -hex 32` | Yes |
-| `GROQ_API_KEY` | Groq key | For new vulnerabilities, one of these two |
-| `GEMINI_API_KEY` | Google AI Studio key | For new vulnerabilities, one of these two |
-| `GH_DISPATCH_TOKEN` | Token from step 3 | For the 4-hour schedule |
 | `STRIPE_SECRET_KEY` | Secret or restricted key | For webhook alerts |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` | For webhook alerts |
 | `STRIPE_PRICE_ID` | `price_…` | For webhook alerts |
 | `NVD_API_KEY` | NVD key | No |
 | `RESEND_API_KEY` | Resend key | No |
-
-`GH_DISPATCH_TOKEN` becomes `GITHUB_DISPATCH_TOKEN` in the Worker. GitHub does not accept secret names that start with `GITHUB_`.
 
 ### Variables
 
@@ -93,12 +82,11 @@ Add these under **Settings > Secrets and variables > Actions**.
 | `PUBLIC_SITE_URL` | Your own domain, for example `https://patch.example.com` | With your own domain |
 | `RESEND_FROM_EMAIL` | Sender on your Resend domain. Default: `alerts@whatstopatch.com` | With Resend |
 | `API_BASE_URL` | Only if the sync should use another API address | No |
-| `GROQ_MODEL`, `GEMINI_MODEL` | Only to change the AI model | No |
 
 Everyone can read the workflow logs, and variables can appear in them. Put anything private in a secret, and do not use a
 personal address for `RESEND_FROM_EMAIL`.
 
-## 6. Settings for a public repository
+## 5. Settings for a public repository
 
 - **Settings > Actions > General**
   - Require approval for all external contributors before their pull requests run.
@@ -116,10 +104,10 @@ Pull requests from forks run only the CI workflow, which has no secrets. Read ch
 
 If a secret ever ends up in a commit, replace it at the provider right away. Deleting the commit is not enough.
 
-## 7. First deploy
+## 6. First deploy
 
 1. Push to `main`. The **Deploy** workflow tests the code, creates the database, and deploys the API and then the site.
-2. Run **Sync vulnerabilities** once from the Actions tab. With `GH_DISPATCH_TOKEN` set, it then runs every 4 hours.
+2. Run **Sync vulnerabilities** once from the Actions tab. After that it runs every 4 hours.
 3. Try the whole payment flow in Stripe test mode with the card `4242 4242 4242 4242`. The welcome message should reach your
    webhook, and the success page should show your manage link.
 
@@ -140,8 +128,8 @@ for the Pages project under **Workers & Pages > whatstopatch > Metrics**.
 - **Actions minutes** are free without a limit for as long as the repository stays public.
 - **Failed deliveries:** the sync log does not show subscriber numbers, because it is public. The details are in the Worker's
   logs in the Cloudflare dashboard.
-- **First syncs:** each run handles at most 15 CVEs, newest CISA entries first. The last 30 days hold about 650, so the backlog
-  takes a little over a week.
+- **First syncs:** each run handles at most 45 CVEs, newest CISA entries first. The last 30 days hold about 650, so the backlog
+  takes about two and a half days.
 - **Alerts** go out at the end of each deploy, once the pages they link to are online. Each one is offered for about three
   days, so a webhook that was down for a while still gets it, and nobody gets it twice. New subscribers get the alerts from the
   day before they signed up.

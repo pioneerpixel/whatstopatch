@@ -40,7 +40,7 @@ export interface VendorExcerpt {
 export interface FeedItem {
   cve_id: string;
   title: string;
-  /** Our description of the flaw. Never says what to do about it. */
+  /** A sentence of the official description. */
   plain_summary: string;
   /** Null when the vendor published no text we can quote. The advisory link is always there. */
   vendor: VendorExcerpt | null;

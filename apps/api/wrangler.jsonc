@@ -12,11 +12,9 @@
   // Requests per minute and network, for the routes that write data or call another service.
   "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "4021", "simple": { "limit": 10, "period": 60 } },
     { "name": "HIT_LIMITER", "namespace_id": "4022", "simple": { "limit": 60, "period": 60 } }],
-  "triggers": { "crons": ["0 */4 * * *"] },
+  "triggers": { "crons": ["0 3 * * *"] },
   "vars": {
     // For local development. deploy.yml replaces these with the real values.
-    "GITHUB_OWNER": "your-org",
-    "GITHUB_REPO": "whatstopatch",
     "APP_BASE_URL": "http://localhost:4321",
     "RESEND_FROM_EMAIL": "alerts@whatstopatch.com"
   },

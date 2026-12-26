@@ -62,9 +62,9 @@ export function createHarness(respond: Responder = () => undefined) {
       },
     } as RateLimit,
     HIT_LIMITER: { limit: async () => ({ success: true }) } as RateLimit,
-    GITHUB_OWNER: "acme", GITHUB_REPO: "wtp", APP_BASE_URL: SITE, RESEND_FROM_EMAIL: "alerts@site.test",
+    APP_BASE_URL: SITE, RESEND_FROM_EMAIL: "alerts@site.test",
     STRIPE_SECRET_KEY: "sk_test", STRIPE_WEBHOOK_SECRET: STRIPE_SECRET, STRIPE_PRICE_ID: "price_1",
-    INTERNAL_SYNC_SECRET: SYNC_SECRET, GITHUB_DISPATCH_TOKEN: "ghp_test", RESEND_API_KEY: "re_test",
+    INTERNAL_SYNC_SECRET: SYNC_SECRET, RESEND_API_KEY: "re_test",
   } satisfies Env as Env;
 
   const calls: OutgoingCall[] = [];

@@ -102,7 +102,6 @@ jobs:
         env:
           OPTIONAL: >-
             ${{ secrets.STRIPE_SECRET_KEY && secrets.STRIPE_WEBHOOK_SECRET && secrets.STRIPE_PRICE_ID && 'STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICE_ID' }}
-            ${{ secrets.GH_DISPATCH_TOKEN && 'GITHUB_DISPATCH_TOKEN' }}
             ${{ secrets.RESEND_API_KEY && 'RESEND_API_KEY' }}
         run: |
           {
@@ -120,8 +119,6 @@ jobs:
           workingDirectory: apps/api
           command: >-
             deploy
-            --var GITHUB_OWNER:${{ github.repository_owner }}
-            --var GITHUB_REPO:${{ github.event.repository.name }}
             --var APP_BASE_URL:${{ needs.site.outputs.url }}
             --var RESEND_FROM_EMAIL:${{ vars.RESEND_FROM_EMAIL || 'alerts@whatstopatch.com' }}
           secrets: ${{ steps.secrets.outputs.names }}
@@ -130,8 +127,6 @@ jobs:
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_PRICE_ID: ${{ secrets.STRIPE_PRICE_ID }}
           INTERNAL_SYNC_SECRET: ${{ secrets.INTERNAL_SYNC_SECRET }}
-          # GitHub does not allow secret names that start with GITHUB_.
-          GITHUB_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
 
   deploy-web:

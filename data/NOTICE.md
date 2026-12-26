@@ -1,7 +1,7 @@
 # Where this data comes from
 
 The files in `vulns/` contain text and numbers from the sources below. The rights to that text stay with the people who wrote it.
-Only the `plain_summary` fields were written for WhatsToPatch, partly by an AI model.
+Each `plain_summary` field is one sentence quoted from the description, picked automatically.
 
 - **Vendors.** `vendor_notices` holds short quotes from the vendors' own advisories, each with a link to the original.
 - **CVE List.** Copyright © 1999–2026, The MITRE Corporation. Under the
@@ -13,7 +13,7 @@ Only the `plain_summary` fields were written for WhatsToPatch, partly by an AI m
   > copyright designation and this license in any such copy.
 
 - **[GitHub Advisory Database](https://github.com/advisories)**, licensed under
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Descriptions are shortened or summarized.
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Lists and alerts show one sentence of a description.
 - **[National Vulnerability Database](https://nvd.nist.gov/).** This product uses data from the NVD API but is not endorsed or
   certified by the NVD.
 - **[CISA Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)**, a work of the

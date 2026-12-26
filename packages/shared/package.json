@@ -11,6 +11,7 @@
     "./webhook-format": "./src/webhook-format.ts",
     "./escape": "./src/escape.ts",
     "./advice": "./src/advice.ts",
+    "./highlight": "./src/highlight.ts",
     "./signing": "./src/signing.ts"
   },
   "scripts": {

@@ -1,23 +1,26 @@
 import { isDeepStrictEqual } from "node:util";
 import { describesOnly, withoutAdvice } from "@whatstopatch/shared/advice";
+import { shorten, summarySentence, unwrap } from "@whatstopatch/shared/highlight";
 import {
   MIN_CVSS, truncateTitle, VulnerabilitySchema, type ProcessedState, type Product, type Vulnerability,
 } from "@whatstopatch/shared/schema";
 import { pickAdvisories } from "./lib/advisories.ts";
-import { Distiller, verifiedPhrase, withoutLinks } from "./lib/distill.ts";
 import {
   fetchEpss, fetchGhsaRecent, fetchKev, fetchNvdCve, fetchNvdRecent, nvdPause, type EpssScore, type SourceRecord, type VendorProduct,
 } from "./lib/feeds.ts";
-import { listsProduct, matchProducts, sameVendorProducts } from "./lib/match.ts";
+import { listsProduct, matchProducts } from "./lib/match.ts";
 import {
   advanceAlerts, collectCandidates, kevByProduct, selectHighSignal, withFreshEpss, withoutOldEntries, type Candidate,
 } from "./lib/select.ts";
 import {
   contentHash, loadCatalog, loadKevByProduct, loadState, loadVulnerabilities, saveKevByProduct, saveState, saveVulnerability,
 } from "./lib/state.ts";
+import { highlightPhrase, withoutLinks } from "./lib/text.ts";
 import { fetchCveRecord, isWrittenByVendor, productsNamedIn, vendorNotices } from "./lib/vendor.ts";
 
-const MAX_PER_RUN = 15;
+/** Keeps a run well inside the workflow's time limit, and NVD and GitHub unbothered. */
+/** Below the 50 items of the RSS feed, so that one run cannot push its own entries out of it. */
+const MAX_PER_RUN = 45;
 const DAY_MS = 86_400_000;
 const RUNS_PER_DAY = 6;
 
@@ -103,7 +106,7 @@ export async function askVendors(records: Map<string, SourceRecord>, kev: Map<st
 
 /** Returns null when the vendor's own record shows that none of our products is affected. */
 async function buildVulnerability(
-  candidate: Candidate, catalog: Product[], epss: EpssScore | undefined, distiller: Distiller, previous?: Vulnerability,
+  candidate: Candidate, catalog: Product[], epss: EpssScore | undefined, signalAt: string, previous?: Vulnerability,
 ): Promise<Vulnerability | null> {
   const { cve_id, kev } = candidate;
   let found = candidate.record;
@@ -122,22 +125,18 @@ async function buildVulnerability(
   const { record, cveRecord } = await readVendorRecord(found, catalog);
   const matched = matchProducts(catalog, record, kev);
   if (!kev && matched.length === 0) return null;
-  const allowed = matched.length > 0 ? matched : sameVendorProducts(catalog, record, kev);
-  const allowedProducts = catalog.filter((p) => allowed.includes(p.slug));
+  const products = catalog.filter((p) => matched.includes(p.slug));
   // Only a vendor may tell readers what to do, so advice in anyone else's description is left out.
-  const shown = isWrittenByVendor(record, allowedProducts) ? record.description : withoutAdvice(record.description);
-  const description = shown === "[…]" ? record.description : shown;
-  const { result, by } = await distiller.distill({ record: { ...record, description }, kev, allowed });
-
-  // A wrong product would alert the wrong people, so the model can only pick from the allowed ones.
-  const chosen = allowed.filter((slug) => result.product_slugs.includes(slug));
-  const slugs = chosen.length > 0 ? chosen : matched;
-  const products = catalog.filter((p) => slugs.includes(p.slug));
+  const original = unwrap(record.description);
+  const shown = isWrittenByVendor(record, products) ? original : withoutAdvice(original);
+  // When all of it was advice, CISA's text stands in, again without advice.
+  const summary = summarySentence(shown) ?? summarySentence(withoutAdvice(kev?.shortDescription ?? "")) ?? "The official sources describe this vulnerability.";
+  const plain_summary = shorten(withoutLinks(summary));
   const now = new Date().toISOString();
 
   return VulnerabilitySchema.parse({
     cve_id,
-    title: truncateTitle(withoutLinks([kev?.vulnerabilityName, record.title].find((t) => t && describesOnly(t)) ?? result.plain_summary)),
+    title: truncateTitle(withoutLinks([kev?.vulnerabilityName, record.title].find((t) => t && describesOnly(t)) ?? plain_summary)),
     is_kev: kev !== null,
     kev: kev && {
       date_added: kev.dateAdded,
@@ -147,16 +146,16 @@ async function buildVulnerability(
     cvss: record.cvss,
     epss: epss ?? null,
     cwes: record.cwes.filter((c) => /^CWE-\d+$/.test(c)),
-    plain_summary: result.plain_summary,
+    plain_summary,
     vendor_notices: await vendorNotices(record, cveRecord, products, isTracked(catalog)),
-    vendor_highlight_phrase: verifiedPhrase(result.vendor_highlight_phrase, description),
-    product_slugs: slugs,
+    vendor_highlight_phrase: highlightPhrase(summarySentence(shown) ?? original),
+    product_slugs: matched,
     official_description: shown,
     advisories: pickAdvisories(record, kev, products),
     published_at: record.published_at,
-    signal_at: candidate.alert || !previous ? now : previous.signal_at,
+    signal_at: candidate.alert || !previous ? signalAt : previous.signal_at,
     updated_at: now,
-    distilled_by: by,
+    distilled_by: "sync",
   });
 }
 
@@ -186,7 +185,6 @@ async function refreshVendorNotices(
 async function main(): Promise<void> {
   const [catalog, state, vulns] = await Promise.all([loadCatalog(), loadState(), loadVulnerabilities()]);
   const days = lookbackDays(state.last_synced_at);
-  const distiller = new Distiller();
 
   const kev = await fetchKev();
   console.log(`CISA KEV: ${kev.size} entries`);
@@ -221,18 +219,20 @@ async function main(): Promise<void> {
     }
     return;
   }
-  if (eligible.length > 0 && !distiller.isConfigured) throw new Error("Set GROQ_API_KEY or GEMINI_API_KEY.");
 
   const alertsBefore = state.pending_alerts;
   state.pending_alerts = advanceAlerts(state.pending_alerts);
   let changed = !isDeepStrictEqual(alertsBefore, state.pending_alerts);
   let saved = 0;
   let failures = 0;
+  const startedAt = Date.now();
   for (const candidate of eligible) {
     if (saved + failures >= MAX_PER_RUN) break;
     const { cve_id } = candidate;
+    // The most important comes first, and feeds put the newest first.
+    const signalAt = new Date(startedAt - saved).toISOString();
     try {
-      const vuln = await buildVulnerability(candidate, catalog, epss.get(cve_id), distiller, vulns.get(cve_id));
+      const vuln = await buildVulnerability(candidate, catalog, epss.get(cve_id), signalAt, vulns.get(cve_id));
       if (vuln) {
         await saveVulnerability(vuln);
         vulns.set(cve_id, vuln);
@@ -244,7 +244,7 @@ async function main(): Promise<void> {
       };
       changed = true;
       console.log(vuln
-        ? `Saved ${cve_id} (${vuln.product_slugs.join(", ") || "no tracked product"}) via ${vuln.distilled_by}`
+        ? `Saved ${cve_id} (${vuln.product_slugs.join(", ") || "no tracked product"}) `
         : `Skipped ${cve_id}: the vendor lists none of our products`);
     } catch (error) {
       // Not recorded as processed, so the next run tries again.

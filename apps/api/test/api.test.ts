@@ -325,18 +325,13 @@ test("RSS is escaped, filtered, well formed and cached", async () => {
   assert.ok((await (await h.request("GET", "/api/rss")).text()).includes("CVE-2026-2222"));
 });
 
-test("the cron asks GitHub to sync and forgets old Stripe events", async () => {
+test("the cron forgets old Stripe events and calls nothing", async () => {
   const h = createHarness();
   const old = new Date(Date.now() - 40 * 86_400_000).toISOString();
   h.addSubscription({ created_at: old });
   h.db.prepare("INSERT INTO stripe_events VALUES ('evt_old', ?)").run(old);
   await h.cron();
-  assert.equal(h.calls[0]?.url, "https://api.github.com/repos/acme/wtp/dispatches");
-  assert.equal(h.calls[0]?.body, '{"event_type":"sync-vulns"}');
-  assert.equal(h.calls[0]?.headers.get("User-Agent"), "WhatsToPatch-Cron");
+  assert.equal(h.calls.length, 0);
   assert.equal(h.db.prepare("SELECT * FROM subscriptions").all().length, 1);
   assert.equal(h.db.prepare("SELECT * FROM stripe_events").all().length, 0);
-
-  const failing = createHarness(() => new Response("", { status: 401 }));
-  await assert.rejects(failing.cron(), /HTTP 401/);
 });

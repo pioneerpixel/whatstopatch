@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from "astro";
 import type { VendorNotice, Vulnerability } from "@whatstopatch/shared/schema";
+import { impactSentence } from "@whatstopatch/shared/highlight";
 import { buildAdvisoryUrl } from "@whatstopatch/shared/text-fragment";
 import ProductTag from "../../components/ProductTag.astro";
 import Signals from "../../components/Signals.astro";
@@ -18,6 +19,10 @@ const { vuln } = Astro.props;
 const OPEN_LINES = 8;
 const QUOTE_LABELS = { solution: "Solution", workaround: "Workaround", notice: "Notice" };
 const LEFT_OUT = "[…]";
+const impact = impactSentence(vuln.official_description);
+const [before, after] = impact
+  ? [vuln.official_description.slice(0, vuln.official_description.indexOf(impact)), vuln.official_description.slice(vuln.official_description.indexOf(impact) + impact.length)]
+  : [vuln.official_description, ""];
 
 /** Several notices by one vendor share a heading. */
 const vendors = [...new Set(vuln.vendor_notices.map((n) => n.source))]
@@ -75,10 +80,18 @@ const jsonLd = [
       <div class="grid max-w-[70ch] grid-cols-[minmax(0,1fr)] gap-9">
         <section>
           <h2 class="text-2xl">What's broken</h2>
-          <p class="mt-2 text-lg">{vuln.plain_summary}</p>
-          <p class="note mt-2">
-            {vuln.distilled_by === "editorial" ? "We" : "An AI model"} wrote this summary of the official text. If they differ, the official text counts.
-          </p>
+          {vuln.official_description === LEFT_OUT ? (
+            <p class="mt-2">{vuln.plain_summary}</p>
+          ) : (
+            <>
+              <blockquote class="mt-2 border-l-4 border-seam pl-4 text-lg whitespace-pre-line wrap-anywhere">{before}{impact && <mark>{impact}</mark>}{after}</blockquote>
+              <p class="note mt-2">
+                This is the official description, word for word.
+                {impact && " The highlighted sentence was picked automatically as the one about what an attacker can do."}
+                {vuln.official_description.includes(LEFT_OUT) && ` ${LEFT_OUT} marks text that we left out. The original has all of it.`}
+              </p>
+            </>
+          )}
         </section>
 
         {vendors.map(({ source, notices }) => (
@@ -149,13 +162,6 @@ const jsonLd = [
           </section>
         )}
 
-        {vuln.official_description !== LEFT_OUT && (
-          <section>
-            <h2 class="text-2xl">Official description</h2>
-            <blockquote class="mt-2 border-l-4 border-seam pl-4 whitespace-pre-line wrap-anywhere">{vuln.official_description}</blockquote>
-            {vuln.official_description.includes(LEFT_OUT) && <p class="note mt-2">{LEFT_OUT} marks text that we left out. The original has all of it.</p>}
-          </section>
-        )}
       </div>
 
       <aside class="grid content-start gap-6" aria-label="Details">

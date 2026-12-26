@@ -15,7 +15,7 @@ function renderItem(item: FeedItem, site: string): string {
   // then the whole fragment is escaped again for the XML document.
   const html = [
     `<p><strong>${escapeXml(signalLine(item))}</strong></p>`,
-    `<p>${escapeXml(item.plain_summary)}</p>`,
+    ...(item.title === item.plain_summary ? [] : [`<p>${escapeXml(item.plain_summary)}</p>`]),
     ...vendorLines(item).map(({ label, text }) => `<p><strong>${escapeXml(label)}:</strong> ${escapeXml(text)}</p>`),
     `<p><a href="${escapeXml(advisory)}">Open the official source</a></p>`,
   ].join("");

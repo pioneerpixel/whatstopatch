@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { describesOnly } from "./advice.ts";
 import { truncate } from "./escape.ts";
 import { CVE_ID_PATTERN } from "./types.ts";
 import type { FeedItem, VendorExcerpt } from "./types.ts";
@@ -64,25 +63,6 @@ export const HighlightPhraseSchema = z
   .max(120)
   .refine((v) => wordCount(v) >= 3 && wordCount(v) <= 6, "must be 3 to 6 words");
 
-/**
- * The only text about a flaw that we, or a language model, write. What to do
- * about it is for the vendor to say, so a summary with advice in it is invalid.
- */
-const PlainSummarySchema = z
-  .string()
-  .trim()
-  .min(20)
-  .max(480)
-  .refine(describesOnly, "must describe the flaw only, without advice or version numbers");
-
-/** What the language model has to return. Checked again before anything is saved. */
-export const DistillationSchema = z.object({
-  plain_summary: PlainSummarySchema,
-  vendor_highlight_phrase: z.string().trim().max(160),
-  product_slugs: z.array(z.string()).default([]),
-});
-export type Distillation = z.infer<typeof DistillationSchema>;
-
 /** Something the vendor published about a CVE, copied word for word. */
 export const VendorNoticeSchema = z.object({
   /** Who wrote it, for example "Fortinet" or "Next.js maintainers". */
@@ -128,10 +108,12 @@ export const VulnerabilitySchema = z.object({
     })
     .nullable(),
   cwes: z.array(z.string().regex(/^CWE-\d+$/)),
-  plain_summary: PlainSummarySchema,
+  /** One sentence of the official description, shown in lists and alerts. Word for word, but without links, and shortened with "…" if long. */
+  plain_summary: z.string().trim().min(1).max(480),
   /** The notice about this CVE first, then any later ones. Empty if the vendor has no text we can quote. */
   vendor_notices: z.array(VendorNoticeSchema),
-  vendor_highlight_phrase: HighlightPhraseSchema,
+  /** Empty when the description has too few words to highlight. */
+  vendor_highlight_phrase: HighlightPhraseSchema.or(z.literal("")),
   product_slugs: z.array(SlugSchema),
   official_description: z.string().min(1),
   /** The first entry is the primary advisory used for highlighted links. */
@@ -139,7 +121,7 @@ export const VulnerabilitySchema = z.object({
   published_at: isoTimestamp,
   signal_at: isoTimestamp,
   updated_at: isoTimestamp,
-  /** "editorial", or the provider/model that wrote the summary. */
+  /** "editorial" for an entry added by hand, which the sync leaves as it is, or else "sync". */
   distilled_by: z.string().min(1),
 }).refine((v) => v.is_kev === (v.kev !== null), "is_kev and kev details must agree");
 export type Vulnerability = z.infer<typeof VulnerabilitySchema>;

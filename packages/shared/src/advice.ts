@@ -17,6 +17,7 @@ const ADVICE = new RegExp(
     `\\b(?:appl(?:y|ying)|install(?:ing)?|deploy(?:ing)?) (?:[\\w'-]+ ){0,4}${REMEDY}\\b`,
     `\\b${REMEDY} (?:is|are|was|were|has been|have been) (?:available|released|provided|issued|published|named|called|identified)\\b`,
     "\\b(?:fixed|resolved|addressed|remediated|patched|mitigated|corrected) (?:in|by|with)\\b",
+    "\\b(?:users?|you) (?:can|may) (?:downgrade|upgrade|update)\\b",
     "\\b(?:workarounds?|remediation|hotfix(?:es)?|patched versions?)\\b",
     "\\bshould be (?:\\w+ )?(?:applied|blocked|disabled|disconnected|installed|isolated|patched|removed|replaced|reset|restricted|retired|reviewed|rotated|updated|upgraded)\\b",
     "\\b(?:if|until|when) you (?:can|cannot|can't|are unable|upgrade|update|patch)\\b",
@@ -36,7 +37,7 @@ const VERSION_CLAIM =
 
 /** Splits at the end of a sentence. The dots in "7.4.3" and "Next.js" do not count. */
 export const sentencesOf = (text: string): string[] =>
-  text.split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}*"'“(])|\n+/u).map((s) => s.trim()).filter(Boolean);
+  text.split(/(?<=[.!?]|\[…\])\s+(?=[\p{Lu}\p{N}*"'“(\[])|\n+/u).map((s) => s.trim()).filter(Boolean);
 
 export const isAdvice = (sentence: string): boolean => ADVICE.test(sentence);
 
