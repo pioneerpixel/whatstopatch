@@ -6,11 +6,15 @@
 
 /manage
   Referrer-Policy: no-referrer
+  # These addresses carry a login token, so no outside script may run here.
+  Content-Security-Policy: script-src 'self' 'unsafe-inline'
   X-Robots-Tag: noindex
   Cache-Control: no-store
 
 /success
   Referrer-Policy: no-referrer
+  # These addresses carry a login token, so no outside script may run here.
+  Content-Security-Policy: script-src 'self' 'unsafe-inline'
   X-Robots-Tag: noindex
   Cache-Control: no-store
 
