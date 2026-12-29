@@ -1973,6 +1973,11 @@
   ],
   "sonicwall-sma": [
     {
+      "cve_id": "CVE-2026-152654",
+      "title": "SonicWall SMA1000 Appliances Authentication Bypass Using an Alternate Path or Channel Vulnerability",
+      "date_added": "2026-12-28"
+    },
+    {
       "cve_id": "CVE-2026-83549",
       "title": "SonicWall SMA1000 Appliances OS Command Injection Vulnerability",
       "date_added": "2026-09-02"
