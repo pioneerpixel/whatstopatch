@@ -735,6 +735,11 @@
   ],
   "vmware-vcenter": [
     {
+      "cve_id": "CVE-2026-149566",
+      "title": "Broadcom VMware vCenter OS Command Injection Vulnerability",
+      "date_added": "2026-12-30"
+    },
+    {
       "cve_id": "CVE-2026-123903",
       "title": "Broadcom VMware vCenter Server Improper Authentication Vulnerability",
       "date_added": "2026-12-15"
@@ -2590,6 +2595,26 @@
     }
   ],
   "papercut": [
+    {
+      "cve_id": "CVE-2026-94182",
+      "title": "PaperCut NG/MF Weak Authentication Vulnerability",
+      "date_added": "2026-12-30"
+    },
+    {
+      "cve_id": "CVE-2026-160619",
+      "title": "PaperCut MF Deserialization of Untrusted Data Vulnerability",
+      "date_added": "2026-12-30"
+    },
+    {
+      "cve_id": "CVE-2026-160618",
+      "title": "PaperCut MF External Control of File Name or Path Vulnerability",
+      "date_added": "2026-12-30"
+    },
+    {
+      "cve_id": "CVE-2026-160616",
+      "title": "PaperCut NG/MF Insufficient Granularity of Access Control Vulnerability",
+      "date_added": "2026-12-30"
+    },
     {
       "cve_id": "CVE-2026-82078",
       "title": "PaperCut NG/MF Unsafe Reflection Vulnerability",
