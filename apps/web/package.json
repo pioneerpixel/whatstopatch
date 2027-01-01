@@ -9,7 +9,7 @@
     "typecheck": "astro check"
   },
   "dependencies": {
-    "@fontsource/barlow": "^5.0.0",
+    "@fontsource/barlow": "^6.0.1",
     "@fontsource/barlow-semi-condensed": "^5.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@whatstopatch/shared": "1.0.0",
